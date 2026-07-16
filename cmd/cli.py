@@ -1,24 +1,42 @@
-import typer
-import shlex
 from ui import UI
+from core import CommandRegistry, Shell, Executor
 
 class CLI:
-    def __init__(self) -> None:
-        pass
+    def __init__(self, wrapper: Shell, executor: Executor) -> None:
+        self.wrapper = wrapper
+        self.executor = executor
+
+    def _help(self) -> None:
+        UI.help(CommandRegistry.COMMANDS)
 
     def menu(self) -> None:
-        typer.secho("Modo interativo. Digite 'ajuda' para ver os comandos.", fg=typer.colors.CYAN)
+        UI.info("Modo interativo. Digite 'ajuda' para ver os comandos.")
 
         while True:
             entry = UI.prompt()
             if not entry:
                 continue
 
-            partes = shlex.split(entry)
-            prompt_command, args = partes[0].lower(), partes[1:]
+            match entry.lower():
 
-            match prompt_command:
-                
+                case "ajuda" | "help":
+                    self._help()
+
                 case "sair" | "exit" | "quit":
-                    UI.exitArb()
+                    UI.exit()
                     break
+
+                case _:
+                    try:
+                        parsed = self.wrapper.translate(entry)
+
+                        result = self.executor.execute(parsed)
+
+                        if result.stdout:
+                            UI.output(result.stdout)
+
+                        if result.stderr:
+                            UI.error(result.stderr)
+
+                    except Exception as e:
+                        UI.error(str(e))

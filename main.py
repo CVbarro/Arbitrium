@@ -1,5 +1,6 @@
 from ui import UI
 from cmd.cli import CLI
+from core import Shell, Executor
 import typer
 
 app = typer.Typer()
@@ -7,10 +8,14 @@ app = typer.Typer()
 
 @app.callback()
 def main():
-    UI.banner()
-    cli = CLI()
-    cli.menu()
+    wrapper = Shell()
+    executor = Executor()
 
+
+    UI.banner()
+    cli = CLI(wrapper, executor)
+    cli.menu()
+    
 
 
 if __name__ == "__main__":
