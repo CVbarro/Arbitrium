@@ -1,11 +1,32 @@
 [project]
 name = "arbitrium"
 version = "0.1.0"
-description = "Add your description here"
+description = "PowerShell wrapper with Latin commands."
 readme = "README.md"
 requires-python = ">=3.14"
+
 dependencies = [
     "rich>=15.0.0",
-    "ruff>=0.15.21",
     "typer>=0.26.8",
 ]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.21",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

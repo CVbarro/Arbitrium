@@ -1,1 +1,3 @@
-from .cli import CLI
+from .cli import CLI as CLI
+
+__all__ = ["CLI"]

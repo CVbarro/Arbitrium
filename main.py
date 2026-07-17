@@ -1,7 +1,9 @@
-from ui import UI
 from cmd.cli import CLI
-from core import Shell, Executor
+
 import typer
+
+from core import Executor, Shell
+from ui import UI
 
 app = typer.Typer()
 

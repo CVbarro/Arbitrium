@@ -1,3 +1,9 @@
-from .command_registry import CommandRegistry
-from .command_info import CommandInfo
-from .parsed_command import ParsedCommand
+from .command_info import CommandInfo as CommandInfo
+from .command_registry import CommandRegistry as CommandRegistry
+from .parsed_command import ParsedCommand as ParsedCommand
+
+__all__ = [
+    "CommandInfo",
+    "CommandRegistry",
+    "ParsedCommand",
+]

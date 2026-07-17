@@ -1,23 +1,37 @@
-from .commands import ParsedCommand, CommandRegistry
 import shlex
 
-class Shell():
+from .commands import CommandRegistry, ParsedCommand
+from .utils import TranslationError
+from .wrapper import Wrapper
+
+
+class Shell(Wrapper):
     
 
     def translate(self, raw_input: str) -> ParsedCommand:
-        tokens = shlex.split(raw_input.strip())
+        try:
+            tokens = shlex.split(raw_input.strip())
+        except ValueError as e:
+            raise TranslationError(str(e)) from e
 
         if not tokens:
-            raise ValueError("Nenhum comando informado.")
+            raise TranslationError(
+                "Nenhum comando informado."
+    )
         
         cmdlet, *args = tokens
-        info = CommandRegistry.get(cmdlet.lower())
+        command = CommandRegistry.get(cmdlet.lower())
 
-        if info is None:
-            raise ValueError(f"Comando '{cmdlet}' não encontrado.")
+        if command is None:
+            raise TranslationError(
+                f"Comando '{cmdlet}' não encontrado."
+    )   
+        
+        if command.validator:
+            command.validator(args)
 
         return ParsedCommand(
-            command= info,
+            info=command,
             args=args,
             raw=raw_input,
         )

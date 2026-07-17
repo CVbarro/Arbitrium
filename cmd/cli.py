@@ -1,5 +1,7 @@
+from core import CommandRegistry, Executor, Shell
+from core.utils import ArbitriumError
 from ui import UI
-from core import CommandRegistry, Shell, Executor
+
 
 class CLI:
     def __init__(self, wrapper: Shell, executor: Executor) -> None:
@@ -28,9 +30,8 @@ class CLI:
 
                 case _:
                     try:
-                        parsed = self.wrapper.translate(entry)
-
-                        result = self.executor.execute(parsed)
+                        command = self.wrapper.translate(entry)
+                        result = self.executor.execute(command)
 
                         if result.stdout:
                             UI.output(result.stdout)
@@ -38,5 +39,8 @@ class CLI:
                         if result.stderr:
                             UI.error(result.stderr)
 
-                    except Exception as e:
+                    except ArbitriumError as e:
                         UI.error(str(e))
+
+                    except Exception as e:
+                        UI.error(f"Erro interno: {e}")
