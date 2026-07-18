@@ -1,7 +1,6 @@
-from cmd.cli import CLI
-
 import typer
 
+from cli.cli import CLI
 from core import Executor, Shell
 from ui import UI
 
