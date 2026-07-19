@@ -4,22 +4,79 @@ from unittest.mock import patch
 import pytest
 
 from core import Executor
-from core.commands import CommandInfo, ParsedCommand
+from core.commands import (
+    CommandInfo,
+    ParsedCommand,
+    ParsedPipeline,
+)
 from core.utils import ExecutionError
 
 # ------------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------------
 
-def make_command(args: list[str] | None = None) -> ParsedCommand:
+def make_pipeline(*commands: ParsedCommand) -> ParsedPipeline:
+    return ParsedPipeline(commands=list(commands))
+
+
+def make_command(
+    powershell: str,
+    args: list[str] | None = None,
+) -> ParsedCommand:
     return ParsedCommand(
         info=CommandInfo(
-            powershell="Get-Location",
-            description="Mostra o diretório atual.",
-            category="Navegação",
+            powershell=powershell,
+            description="",
+            category="",
         ),
         args=args or [],
-        raw="ubi",
+        raw="",
+    )
+
+
+# ------------------------------------------------------------------
+# Pipeline
+# ------------------------------------------------------------------
+
+def test_build_pipeline_single_command():
+    pipeline = make_pipeline(
+        make_command("Get-Location")
+    )
+
+    result = Executor._build_pipeline(pipeline)
+
+    assert result == "Get-Location"
+
+
+def test_build_pipeline_two_commands():
+    pipeline = make_pipeline(
+        make_command("Get-Location"),
+        make_command("Format-Table"),
+    )
+
+    result = Executor._build_pipeline(pipeline)
+
+    assert result == (
+        "Get-Location | Format-Table"
+    )
+
+
+def test_build_pipeline_with_arguments():
+    pipeline = make_pipeline(
+        make_command(
+            "Get-Content",
+            ["teste.txt"],
+        ),
+        make_command(
+            "Select-String",
+            ["erro"],
+        ),
+    )
+
+    result = Executor._build_pipeline(pipeline)
+
+    assert result == (
+        "Get-Content teste.txt | Select-String erro"
     )
 
 
@@ -32,17 +89,20 @@ def test_execute_success(mock_run):
     mock_run.return_value = subprocess.CompletedProcess(
         args=[],
         returncode=0,
-        stdout="C:\\Users\\delta\n",
+        stdout="ok",
         stderr="",
     )
 
     executor = Executor()
-    command = make_command()
 
-    result = executor.execute(command)
+    pipeline = make_pipeline(
+        make_command("Get-Location")
+    )
+
+    result = executor.execute(pipeline)
 
     assert result.returncode == 0
-    assert result.stdout == "C:\\Users\\delta\n"
+    assert result.stdout == "ok"
 
 
 @patch("core.executor.subprocess.run")
@@ -55,42 +115,19 @@ def test_execute_calls_subprocess(mock_run):
     )
 
     executor = Executor()
-    command = make_command()
 
-    executor.execute(command)
+    pipeline = make_pipeline(
+        make_command("Get-Location"),
+        make_command("Format-Table"),
+    )
+
+    executor.execute(pipeline)
 
     mock_run.assert_called_once_with(
         [
             "powershell",
             "-Command",
-            "Get-Location",
-        ],
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-
-
-@patch("core.executor.subprocess.run")
-def test_execute_passes_arguments(mock_run):
-    mock_run.return_value = subprocess.CompletedProcess(
-        args=[],
-        returncode=0,
-        stdout="",
-        stderr="",
-    )
-
-    executor = Executor()
-    command = make_command(["C:/Users"])
-
-    executor.execute(command)
-
-    mock_run.assert_called_once_with(
-        [
-            "powershell",
-            "-Command",
-            "Get-Location",
-            "C:/Users",
+            "Get-Location | Format-Table",
         ],
         text=True,
         capture_output=True,
@@ -112,10 +149,13 @@ def test_execute_raises_execution_error(mock_run):
     )
 
     executor = Executor()
-    command = make_command()
+
+    pipeline = make_pipeline(
+        make_command("Get-Location")
+    )
 
     with pytest.raises(
         ExecutionError,
         match="Comando inválido",
     ):
-        executor.execute(command)
+        executor.execute(pipeline)

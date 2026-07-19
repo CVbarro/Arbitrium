@@ -6,37 +6,60 @@ from core.utils import TranslationError, ValidationError
 # Tradução
 # ------------------------------------------------------------------
 
-def test_translate_valid_command(shell):
-    command = shell.translate("ubi")
+def test_translate_single_command(shell):
+    pipeline = shell.translate("ubi")
 
-    assert command.info.powershell == "Get-Location"
-    assert command.args == []
-    assert command.raw == "ubi"
+    assert len(pipeline.commands) == 1
+    assert pipeline.commands[0].info.powershell == "Get-Location"
+    assert pipeline.commands[0].args == []
+    assert pipeline.commands[0].raw == "ubi"
 
 
-def test_translate_with_argument(shell):
-    command = shell.translate("loco C:/Users")
+def test_translate_single_command_with_argument(shell):
+    pipeline = shell.translate("loco C:/Users")
+
+    command = pipeline.commands[0]
 
     assert command.info.powershell == "Set-Location"
     assert command.args == ["C:/Users"]
 
 
-def test_translate_multiple_arguments(shell):
-    command = shell.translate("filii pasta1 pasta2")
+def test_translate_pipeline_two_commands(shell):
+    pipeline = shell.translate("ubi | tabula")
 
-    assert command.args == ["pasta1", "pasta2"]
+    assert len(pipeline.commands) == 2
+
+    assert pipeline.commands[0].info.powershell == "Get-Location"
+    assert pipeline.commands[1].info.powershell == "Format-Table"
+
+
+def test_translate_pipeline_three_commands(shell):
+    pipeline = shell.translate(
+        "lege teste.txt | quaere erro | tabula"
+    )
+
+    assert len(pipeline.commands) == 3
+
+    assert pipeline.commands[0].info.powershell == "Get-Content"
+    assert pipeline.commands[0].args == ["teste.txt"]
+
+    assert pipeline.commands[1].info.powershell == "Select-String"
+    assert pipeline.commands[1].args == ["erro"]
+
+    assert pipeline.commands[2].info.powershell == "Format-Table"
+    assert pipeline.commands[2].args == []
 
 
 def test_translate_is_case_insensitive(shell):
-    command = shell.translate("UBI")
+    pipeline = shell.translate("UBI")
 
-    assert command.info.powershell == "Get-Location"
+    assert pipeline.commands[0].info.powershell == "Get-Location"
 
 
 def test_translate_ignores_surrounding_spaces(shell):
-    command = shell.translate("   ubi   ")
+    pipeline = shell.translate("   ubi   ")
 
-    assert command.info.powershell == "Get-Location"
+    assert pipeline.commands[0].info.powershell == "Get-Location"
 
 
 # ------------------------------------------------------------------
@@ -51,6 +74,11 @@ def test_translate_empty(shell):
 def test_translate_unknown_command(shell):
     with pytest.raises(TranslationError):
         shell.translate("qualquercoisa")
+
+
+def test_translate_unknown_command_inside_pipeline(shell):
+    with pytest.raises(TranslationError):
+        shell.translate("ubi | inexistente")
 
 
 def test_translate_invalid_quotes(shell):
@@ -68,6 +96,11 @@ def test_translate_runs_validator(shell):
 
 
 def test_translate_validator_accepts_valid_path(shell):
-    command = shell.translate("loco C:/")
+    pipeline = shell.translate("loco C:/")
 
-    assert command.args == ["C:/"]
+    assert pipeline.commands[0].args == ["C:/"]
+
+
+def test_translate_validator_inside_pipeline(shell):
+    with pytest.raises(ValidationError):
+        shell.translate("ubi | loco")
