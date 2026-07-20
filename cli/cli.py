@@ -1,10 +1,29 @@
-from core import CommandRegistry, Executor, Shell
-from core.utils import ArbitriumError
+from core import (
+    ArbitriumError,
+    CommandRegistry,
+    Context,
+    Executor,
+    Session,
+    Shell,
+    TranslationError,
+)
 from ui import UI
 
 
 class CLI:
-    def __init__(self, wrapper: Shell, executor: Executor) -> None:
+
+    def __init__(
+        self,
+        wrapper: Shell,
+        executor: Executor,
+        context: Context,
+        session: Session,
+    ) -> None:
+        self.context = context
+        self.session = session
+
+        self.session.restore_into(self.context)
+
         self.wrapper = wrapper
         self.executor = executor
 
@@ -12,10 +31,15 @@ class CLI:
         UI.help(CommandRegistry.COMMANDS)
 
     def menu(self) -> None:
-        UI.info("Modo interativo. Digite 'ajuda' para ver os comandos.")
+
+        UI.info(
+            "Modo interativo. Digite 'ajuda' para ver os comandos."
+        )
 
         while True:
-            entry = UI.prompt()
+
+            entry = UI.prompt().strip()
+
             if not entry:
                 continue
 
@@ -29,9 +53,21 @@ class CLI:
                     break
 
                 case _:
+
                     try:
-                        command = self.wrapper.translate(entry)
-                        result = self.executor.execute(command)
+
+                        self.context.record(entry)
+
+                        parsed = self.wrapper.translate(entry)
+
+                        result = self.executor.execute(
+                            parsed,
+                            self.context,
+                        )
+
+                        self.context.last_exit_code = result.returncode
+
+                        self.session.save(self.context)
 
                         if result.stdout:
                             UI.output(result.stdout)
@@ -39,8 +75,17 @@ class CLI:
                         if result.stderr:
                             UI.error(result.stderr)
 
-                    except ArbitriumError as e:
-                        UI.error(str(e))
+                    except TranslationError:
 
-                    except Exception as e:
-                        UI.error(f"Erro interno: {e}")
+                        command = entry.split(maxsplit=1)[0]
+
+                        UI.command_not_found(
+                            command,
+                            CommandRegistry.COMMANDS,
+                        )
+
+                    except ArbitriumError as error:
+                        UI.error(str(error))
+
+                    except Exception as error:
+                        UI.error(f"Erro interno: {error}")

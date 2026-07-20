@@ -1,7 +1,7 @@
 import typer
 
 from cli.cli import CLI
-from core import Executor, Shell
+from core import Context, Executor, Session, Shell
 from ui import UI
 
 app = typer.Typer()
@@ -9,12 +9,14 @@ app = typer.Typer()
 
 @app.callback()
 def main():
-    wrapper = Shell()
-    executor = Executor()
-
 
     UI.banner()
-    cli = CLI(wrapper, executor)
+    cli = CLI(
+        wrapper=Shell(), 
+        executor=Executor(), 
+        context=Context(), 
+        session=Session()
+    )
     cli.menu()
     
 
