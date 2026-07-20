@@ -1,6 +1,6 @@
 import subprocess
 
-from .commands import ParsedPipeline
+from .commands import ParsedCommand, ParsedPipeline
 from .utils import ExecutionError
 
 
@@ -11,12 +11,12 @@ class Executor:
         pipeline: ParsedPipeline,
     ) -> subprocess.CompletedProcess[str]:
         
-        powershell_command = self._build_pipeline(pipeline)
+        pipeline_command = self._build_pipeline(pipeline)
 
         cmd = [
             "powershell",
             "-Command",
-            powershell_command,
+            pipeline_command,
         ]
         
 
@@ -40,19 +40,29 @@ class Executor:
         return result
     
     @staticmethod
-    def _build_pipeline(pipeline: ParsedPipeline) -> str:
-        commands = []
+    def _build_pipeline(
+        pipeline: ParsedPipeline,
+    ) -> str:
 
-        for command in pipeline.commands:
-            cmd = " ".join(
-                [
-                    command.info.powershell,
-                    *command.args,
-                ]
-            )
+        pipeline_command = " | ".join(
+            Executor._build_command(command)
+            for command in pipeline.commands
+        )
 
-            commands.append(cmd)
+        if pipeline.redirect is None:
+            return pipeline_command
 
-        return " | ".join(commands)
+        return (
+            f"{pipeline_command} "
+            f"{pipeline.redirect.operator} "
+            f"{pipeline.redirect.target}"
+        )
 
-        
+    @staticmethod
+    def _build_command(command: ParsedCommand) -> str:
+        return " ".join(
+            [
+                command.info.powershell,
+                *command.args,
+            ]
+        )    

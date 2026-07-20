@@ -8,6 +8,7 @@ from core.commands import (
     CommandInfo,
     ParsedCommand,
     ParsedPipeline,
+    Redirect,
 )
 from core.utils import ExecutionError
 
@@ -15,74 +16,180 @@ from core.utils import ExecutionError
 # Helpers
 # ------------------------------------------------------------------
 
-def make_pipeline(*commands: ParsedCommand) -> ParsedPipeline:
-    return ParsedPipeline(commands=list(commands))
-
 
 def make_command(
-    powershell: str,
+    powershell: str = "Get-Location",
     args: list[str] | None = None,
 ) -> ParsedCommand:
     return ParsedCommand(
         info=CommandInfo(
             powershell=powershell,
-            description="",
-            category="",
+            description="Teste",
+            category="Teste",
         ),
         args=args or [],
-        raw="",
+        raw="teste",
+    )
+
+
+def make_pipeline(
+    commands: list[ParsedCommand],
+    redirect: Redirect | None = None,
+) -> ParsedPipeline:
+    return ParsedPipeline(
+        commands=commands,
+        redirect=redirect,
     )
 
 
 # ------------------------------------------------------------------
-# Pipeline
+# _build_command
 # ------------------------------------------------------------------
+
+
+def test_build_command_without_arguments():
+    command = make_command()
+
+    assert (
+        Executor._build_command(command)
+        == "Get-Location"
+    )
+
+
+def test_build_command_with_arguments():
+    command = make_command(
+        powershell="Get-Content",
+        args=["teste.txt"],
+    )
+
+    assert (
+        Executor._build_command(command)
+        == "Get-Content teste.txt"
+    )
+
+
+# ------------------------------------------------------------------
+# _build_pipeline
+# ------------------------------------------------------------------
+
 
 def test_build_pipeline_single_command():
     pipeline = make_pipeline(
-        make_command("Get-Location")
+        [
+            make_command(),
+        ]
     )
 
-    result = Executor._build_pipeline(pipeline)
+    assert (
+        Executor._build_pipeline(pipeline)
+        == "Get-Location"
+    )
 
-    assert result == "Get-Location"
 
-
-def test_build_pipeline_two_commands():
+def test_build_pipeline_multiple_commands():
     pipeline = make_pipeline(
-        make_command("Get-Location"),
-        make_command("Format-Table"),
+        [
+            make_command("Get-Content", ["teste.txt"]),
+            make_command("Select-String", ["erro"]),
+        ]
     )
 
-    result = Executor._build_pipeline(pipeline)
-
-    assert result == (
-        "Get-Location | Format-Table"
+    assert (
+        Executor._build_pipeline(pipeline)
+        == "Get-Content teste.txt | Select-String erro"
     )
 
 
-def test_build_pipeline_with_arguments():
+def test_build_pipeline_stdout_redirect():
     pipeline = make_pipeline(
-        make_command(
-            "Get-Content",
-            ["teste.txt"],
-        ),
-        make_command(
-            "Select-String",
-            ["erro"],
+        [
+            make_command("Get-Content", ["teste.txt"]),
+        ],
+        Redirect(
+            operator=">",
+            target="saida.txt",
         ),
     )
 
-    result = Executor._build_pipeline(pipeline)
+    assert (
+        Executor._build_pipeline(pipeline)
+        == "Get-Content teste.txt > saida.txt"
+    )
 
-    assert result == (
-        "Get-Content teste.txt | Select-String erro"
+
+def test_build_pipeline_append_redirect():
+    pipeline = make_pipeline(
+        [
+            make_command("Get-Content", ["teste.txt"]),
+        ],
+        Redirect(
+            operator=">>",
+            target="log.txt",
+        ),
+    )
+
+    assert (
+        Executor._build_pipeline(pipeline)
+        == "Get-Content teste.txt >> log.txt"
+    )
+
+
+def test_build_pipeline_stderr_redirect():
+    pipeline = make_pipeline(
+        [
+            make_command("Get-Content", ["teste.txt"]),
+        ],
+        Redirect(
+            operator="2>",
+            target="erro.txt",
+        ),
+    )
+
+    assert (
+        Executor._build_pipeline(pipeline)
+        == "Get-Content teste.txt 2> erro.txt"
+    )
+
+
+def test_build_pipeline_stderr_append_redirect():
+    pipeline = make_pipeline(
+        [
+            make_command("Get-Content", ["teste.txt"]),
+        ],
+        Redirect(
+            operator="2>>",
+            target="erro.txt",
+        ),
+    )
+
+    assert (
+        Executor._build_pipeline(pipeline)
+        == "Get-Content teste.txt 2>> erro.txt"
+    )
+
+
+def test_build_pipeline_with_redirect():
+    pipeline = make_pipeline(
+        [
+            make_command("Get-Content", ["teste.txt"]),
+            make_command("Select-String", ["erro"]),
+        ],
+        Redirect(
+            operator=">",
+            target="saida.txt",
+        ),
+    )
+
+    assert (
+        Executor._build_pipeline(pipeline)
+        == "Get-Content teste.txt | Select-String erro > saida.txt"
     )
 
 
 # ------------------------------------------------------------------
-# Execução
+# execute
 # ------------------------------------------------------------------
+
 
 @patch("core.executor.subprocess.run")
 def test_execute_success(mock_run):
@@ -95,11 +202,9 @@ def test_execute_success(mock_run):
 
     executor = Executor()
 
-    pipeline = make_pipeline(
-        make_command("Get-Location")
+    result = executor.execute(
+        make_pipeline([make_command()])
     )
-
-    result = executor.execute(pipeline)
 
     assert result.returncode == 0
     assert result.stdout == "ok"
@@ -116,18 +221,47 @@ def test_execute_calls_subprocess(mock_run):
 
     executor = Executor()
 
-    pipeline = make_pipeline(
-        make_command("Get-Location"),
-        make_command("Format-Table"),
+    executor.execute(
+        make_pipeline([make_command()])
     )
-
-    executor.execute(pipeline)
 
     mock_run.assert_called_once_with(
         [
             "powershell",
             "-Command",
-            "Get-Location | Format-Table",
+            "Get-Location",
+        ],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+
+@patch("core.executor.subprocess.run")
+def test_execute_pipeline(mock_run):
+    mock_run.return_value = subprocess.CompletedProcess(
+        args=[],
+        returncode=0,
+        stdout="",
+        stderr="",
+    )
+
+    executor = Executor()
+
+    executor.execute(
+        make_pipeline(
+            [
+                make_command("Get-Content", ["teste.txt"]),
+                make_command("Select-String", ["erro"]),
+            ]
+        )
+    )
+
+    mock_run.assert_called_once_with(
+        [
+            "powershell",
+            "-Command",
+            "Get-Content teste.txt | Select-String erro",
         ],
         text=True,
         capture_output=True,
@@ -136,8 +270,26 @@ def test_execute_calls_subprocess(mock_run):
 
 
 # ------------------------------------------------------------------
-# Erros
+# Errors
 # ------------------------------------------------------------------
+
+
+@patch("core.executor.subprocess.run")
+def test_execute_raises_os_error(mock_run):
+    mock_run.side_effect = OSError(
+        "PowerShell não encontrado"
+    )
+
+    executor = Executor()
+
+    with pytest.raises(
+        ExecutionError,
+        match="PowerShell não encontrado",
+    ):
+        executor.execute(
+            make_pipeline([make_command()])
+        )
+
 
 @patch("core.executor.subprocess.run")
 def test_execute_raises_execution_error(mock_run):
@@ -150,12 +302,10 @@ def test_execute_raises_execution_error(mock_run):
 
     executor = Executor()
 
-    pipeline = make_pipeline(
-        make_command("Get-Location")
-    )
-
     with pytest.raises(
         ExecutionError,
         match="Comando inválido",
     ):
-        executor.execute(pipeline)
+        executor.execute(
+            make_pipeline([make_command()])
+        )

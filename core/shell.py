@@ -1,10 +1,6 @@
 import shlex
 
-from .commands import (
-    CommandRegistry,
-    ParsedCommand,
-    ParsedPipeline,
-)
+from .commands import CommandRegistry, ParsedCommand, ParsedPipeline, Redirect
 from .utils import TranslationError
 from .wrapper import Wrapper
 
@@ -12,8 +8,10 @@ from .wrapper import Wrapper
 class Shell(Wrapper):
 
     def translate(self, raw_input: str) -> ParsedPipeline:
+        command_text, redirect = self._parse_redirect(raw_input)
+
         segments = self._split_respecting_quotes(
-            raw_input,
+            command_text,
             delimiter="|",
         )
 
@@ -22,7 +20,10 @@ class Shell(Wrapper):
             for segment in segments
         ]
 
-        return ParsedPipeline(commands=commands)
+        return ParsedPipeline(
+            commands=commands,
+            redirect=redirect,
+                              )
 
     def _parse_command(self, segment: str) -> ParsedCommand:
         try:
@@ -80,3 +81,40 @@ class Shell(Wrapper):
 
         except ValueError as e:
             raise TranslationError(str(e)) from e
+        
+    @staticmethod
+    def _parse_redirect(
+        text: str,
+    ) -> tuple[str, Redirect | None]:
+
+        operators = (
+            "2>>",
+            "2>",
+            ">>",
+            ">",
+        )
+
+        for operator in operators:
+
+            if operator not in text:
+                continue
+
+            command, target = text.rsplit(operator, 1)
+
+            command = command.strip()
+            target = target.strip()
+
+            if not target:
+                raise TranslationError(
+                    "Arquivo de destino não informado."
+                )
+
+            return (
+                command,
+                Redirect(
+                    operator=operator,
+                    target=target,
+                ),
+            )
+
+        return text, None
