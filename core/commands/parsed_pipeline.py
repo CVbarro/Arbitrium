@@ -11,7 +11,7 @@ class ParsedPipeline:
     redirect: Redirect | None = None
 
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.commands)
 
     

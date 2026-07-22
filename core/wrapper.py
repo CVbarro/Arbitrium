@@ -7,5 +7,5 @@ class Wrapper(ABC):
     
     @abstractmethod
     def translate(self, raw_input: str) -> ParsedPipeline:
-        """Traduz texto bruto em um ParsedCommand."""
+        """Traduz um comando em texto para um ParsedPipeline."""
         ...

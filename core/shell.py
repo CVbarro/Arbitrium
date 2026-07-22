@@ -1,18 +1,24 @@
-import shlex
-
-from .commands import CommandRegistry, ParsedCommand, ParsedPipeline, Redirect
+from .commands import (
+    CommandRegistry,
+    ParsedCommand,
+    ParsedPipeline,
+    Redirect,
+)
 from .utils import TranslationError
 from .wrapper import Wrapper
 
 
 class Shell(Wrapper):
 
-    def translate(self, raw_input: str) -> ParsedPipeline:
+    def translate(
+        self,
+        raw_input: str,
+    ) -> ParsedPipeline:
+
         command_text, redirect = self._parse_redirect(raw_input)
 
-        segments = self._split_respecting_quotes(
+        segments = self._split_pipeline(
             command_text,
-            delimiter="|",
         )
 
         commands = [
@@ -23,13 +29,14 @@ class Shell(Wrapper):
         return ParsedPipeline(
             commands=commands,
             redirect=redirect,
-                              )
+        )
 
-    def _parse_command(self, segment: str) -> ParsedCommand:
-        try:
-            tokens = shlex.split(segment.strip())
-        except ValueError as e:
-            raise TranslationError(str(e)) from e
+    def _parse_command(
+        self,
+        segment: str,
+    ) -> ParsedCommand:
+
+        tokens = self._tokenize(segment.strip())
 
         if not tokens:
             raise TranslationError(
@@ -55,33 +62,136 @@ class Shell(Wrapper):
         )
 
     @staticmethod
-    def _split_respecting_quotes(text: str, delimiter: str) -> list[str]:
-        try:
-            lexer = shlex.shlex(
-                text,
-                posix=True,
-                punctuation_chars=delimiter,
+    def _split_pipeline(text: str) -> list[str]:
+        """
+        Divide um pipeline em comandos.
+
+        Exemplo:
+
+            lege a.txt | quaere abc | chartam out.txt
+
+        Resultado:
+
+            [
+                "lege a.txt",
+                "quaere abc",
+                "chartam out.txt",
+            ]
+
+        O caractere '|' dentro de aspas é ignorado.
+        """
+
+        commands: list[str] = []
+        current: list[str] = []
+
+        quote: str | None = None
+
+        for char in text:
+
+            # Dentro de aspas
+            if quote is not None:
+
+                if char == quote:
+                    quote = None
+
+                current.append(char)
+                continue
+
+            # Início de aspas
+            if char in ("'", '"'):
+                quote = char
+                current.append(char)
+                continue
+
+            # Separador de pipeline
+            if char == "|":
+
+                command = "".join(current).strip()
+
+                if not command:
+                    raise TranslationError(
+                        "Pipeline inválido."
+                    )
+
+                commands.append(command)
+                current.clear()
+
+                continue
+
+            current.append(char)
+
+        if quote is not None:
+            raise TranslationError(
+                "Aspas não fechadas."
             )
 
-            lexer.whitespace_split = True
-            lexer.commenters = ""
+        command = "".join(current).strip()
 
-            parts = []
-            current = []
+        if command:
+            commands.append(command)
 
-            for token in lexer:
-                if token == delimiter:
-                    parts.append(" ".join(current))
-                    current = []
+        return commands
+
+    @staticmethod
+    def _tokenize(command: str) -> list[str]:
+        """
+        Divide um comando em tokens.
+
+        Regras:
+        - Preserva '\\' (caminhos Windows).
+        - Aceita aspas simples e duplas.
+        - Remove as aspas do resultado.
+        - Espaços fora das aspas separam argumentos.
+        """
+
+        tokens: list[str] = []
+        current: list[str] = []
+
+        quote: str | None = None
+
+        for char in command:
+
+            # Estamos dentro de uma string
+            if quote is not None:
+
+                if char == quote:
+                    quote = None
                 else:
-                    current.append(token)
+                    current.append(char)
 
-            parts.append(" ".join(current))
-            return parts
+                continue
 
-        except ValueError as e:
-            raise TranslationError(str(e)) from e
+            # Início de aspas
+            if char in ("'", '"'):
+                quote = char
+                continue
+
+            # Separador de argumentos
+            if char.isspace():
+
+                if current:
+                    tokens.append("".join(current))
+                    current.clear()
+
+                continue
+
+            # Caractere comum
+            current.append(char)
+
+        # Aspas não fechadas
+        if quote is not None:
+            raise TranslationError(
+                "Aspas não fechadas."
+            )
+
+        # Último token
+        if current:
+            tokens.append("".join(current))
+
+        return tokens
+
         
+
     @staticmethod
     def _parse_redirect(
         text: str,

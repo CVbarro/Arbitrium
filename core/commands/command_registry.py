@@ -5,239 +5,297 @@ from .command_info import CommandInfo
 class CommandRegistry:
     COMMANDS: dict[str, CommandInfo] = {
 
-        #Navegação e arquivos
-       "filii": CommandInfo(
+        # Navegação e arquivos
+
+        "filii": CommandInfo(
+            name="filii",
             powershell="Get-ChildItem",
             description="Lista arquivos e diretórios.",
-            category= "Navegação e arquivos",
-            validator= None
+            category="Navegação e arquivos",
         ),
 
         "loco": CommandInfo(
+            name="loco",
             powershell="Set-Location",
             description="Altera o diretório atual.",
             category="Navegação e arquivos",
-            validator= Validators.one_path
+            validator=Validators.one_path,
+            builtin="cd",
         ),
 
         "ubi": CommandInfo(
+            name="ubi",
             powershell="Get-Location",
-            description="Mostra qual é o diretório atual",
+            description="Mostra qual é o diretório atual.",
             category="Navegação e arquivos",
-            validator= Validators.no_args
+            validator=Validators.no_args,
+            builtin="pwd",
         ),
+
         "copia": CommandInfo(
+            name="copia",
             powershell="Copy-Item",
-            description="Copia arquivos ou pastas de um local para outro",
+            description="Copia arquivos ou pastas de um local para outro.",
             category="Navegação e arquivos",
-            validator= None
         ),
+
         "move": CommandInfo(
+            name="move",
             powershell="Move-Item",
-            description="Move ou renomeia arquivos e pastas",
+            description="Move ou renomeia arquivos e pastas.",
             category="Navegação e arquivos",
-            validator= None
         ),
+
         "tolle": CommandInfo(
+            name="tolle",
             powershell="Remove-Item",
-            description="Remove (apaga) arquivos ou pastas",
+            description="Remove (apaga) arquivos ou pastas.",
             category="Navegação e arquivos",
-            validator= None
         ),
+
         "novum": CommandInfo(
+            name="novum",
             powershell="New-Item",
-            description="Cria um novo arquivo, pasta ou outro tipo de item",
+            description="Cria um novo arquivo, pasta ou outro tipo de item.",
             category="Navegação e arquivos",
-            validator= None
         ),
+
         "proba": CommandInfo(
+            name="proba",
             powershell="Test-Path",
-            description="Verifica se um caminho/arquivo existe",
+            description="Verifica se um caminho/arquivo existe.",
             category="Navegação e arquivos",
-            validator= Validators.one_path
+            validator=Validators.one_path,
         ),
 
-        #Conteúdo de arquivos
+        # Conteúdo de arquivos
+
         "lege": CommandInfo(
+            name="lege",
             powershell="Get-Content",
-            description="Lê e exibe o conteúdo de um arquivo",
+            description="Lê e exibe o conteúdo de um arquivo.",
             category="Conteúdo de arquivos",
-            validator= Validators.one_path
+            validator=Validators.one_path,
         ),
+
         "quaere": CommandInfo(
+            name="quaere",
             powershell="Select-String",
-            description="Busca um texto/padrão dentro de arquivos (como grep)",
+            description="Busca um texto/padrão dentro de arquivos (como grep).",
             category="Conteúdo de arquivos",
-            validator= None
         ),
 
-        #Processos e serviços
+        # Processos e serviços
+
         "operae": CommandInfo(
+            name="operae",
             powershell="Get-Process",
-            description="Lista os processos em execução no sistema",
+            description="Lista os processos em execução no sistema.",
             category="Processos e serviços",
-            validator= None
         ),
+
         "siste": CommandInfo(
+            name="siste",
             powershell="Stop-Process",
-            description="Encerra (mata) um processo em execução",
+            description="Encerra (mata) um processo em execução.",
             category="Processos e serviços",
-            validator= Validators.one_process
+            validator=Validators.one_process,
         ),
+
         "servitia": CommandInfo(
+            name="servitia",
             powershell="Get-Service",
-            description="Lista os serviços do Windows e seus status",
+            description="Lista os serviços do Windows e seus status.",
             category="Processos e serviços",
-            validator= None
         ),
+
         "incipe": CommandInfo(
+            name="incipe",
             powershell="Start-Service",
-            description="Inicia um serviço do Windows",
+            description="Inicia um serviço do Windows.",
             category="Processos e serviços",
-            validator= Validators.one_service
+            validator=Validators.one_service,
         ),
+
         "sistes": CommandInfo(
+            name="sistes",
             powershell="Stop-Service",
-            description="Para um serviço do Windows",
+            description="Para um serviço do Windows.",
             category="Processos e serviços",
-            validator= Validators.one_service
+            validator=Validators.one_service,
         ),
 
-        #Variáveis e objetos
+        # Variáveis e objetos
+
         "variabilis": CommandInfo(
+            name="variabilis",
             powershell="Get-Variable",
-            description="Mostra o valor de variáveis do PowerShell",
+            description="Mostra o valor de variáveis do PowerShell.",
             category="Variáveis e objetos",
-            validator= None
         ),
+
         "ponevar": CommandInfo(
+            name="ponevar",
             powershell="Set-Variable",
-            description="Define ou altera o valor de uma variável",
+            description="Define ou altera o valor de uma variável.",
             category="Variáveis e objetos",
-            validator= None
+            builtin="export",
         ),
+
         "ubires": CommandInfo(
+            name="ubires",
             powershell="Where-Object",
-            description="Filtra objetos de uma coleção com base em uma condição",
+            description="Filtra objetos de uma coleção com base em uma condição.",
             category="Variáveis e objetos",
-            validator= None
         ),
+
         "elige": CommandInfo(
+            name="elige",
             powershell="Select-Object",
-            description="Seleciona propriedades específicas de um objeto",
+            description="Seleciona propriedades específicas de um objeto.",
             category="Variáveis e objetos",
-            validator= None
         ),
+
         "ordina": CommandInfo(
+            name="ordina",
             powershell="Sort-Object",
-            description="Ordena uma lista de objetos (crescente/decrescente)",
+            description="Ordena uma lista de objetos.",
             category="Variáveis e objetos",
-            validator= None
         ),
+
         "singulis": CommandInfo(
+            name="singulis",
             powershell="ForEach-Object",
-            description="Executa uma ação para cada item de uma coleção",
+            description="Executa uma ação para cada item de uma coleção.",
             category="Variáveis e objetos",
-            validator= None
         ),
+
         "metire": CommandInfo(
+            name="metire",
             powershell="Measure-Object",
-            description="Calcula contagem, soma, média, mínimo e máximo",
+            description="Calcula contagem, soma, média, mínimo e máximo.",
             category="Variáveis e objetos",
-            validator= None
         ),
 
-        #Sistema e rede
+        # Sistema e rede
+
         "actorum": CommandInfo(
+            name="actorum",
             powershell="Get-EventLog",
-            description="Consulta logs de eventos clássicos do Windows",
+            description="Consulta logs de eventos clássicos do Windows.",
             category="Sistema e rede",
-            validator= None
         ),
+
         "eventum": CommandInfo(
+            name="eventum",
             powershell="Get-WinEvent",
-            description="Consulta logs de eventos (mais completo e moderno)",
+            description="Consulta logs de eventos do Windows.",
             category="Sistema e rede",
-            validator= None
         ),
+
         "nexus": CommandInfo(
+            name="nexus",
             powershell="Test-Connection",
-            description="Testa conectividade de rede com um host (tipo ping)",
+            description="Testa conectividade de rede com um host.",
             category="Sistema e rede",
-            validator= Validators.one_host
+            validator=Validators.one_host,
         ),
+
         "voca": CommandInfo(
+            name="voca",
             powershell="Invoke-WebRequest",
-            description="Faz uma requisição HTTP e retorna a resposta bruta",
+            description="Faz uma requisição HTTP.",
             category="Sistema e rede",
-            validator= Validators.one_host
+            validator=Validators.one_host,
         ),
+
         "vocamet": CommandInfo(
+            name="vocamet",
             powershell="Invoke-RestMethod",
-            description=("Faz chamadas a APIs REST e retorna "
-            "dados já convertidos (ex: JSON)"),
+            description="Faz chamadas a APIs REST.",
             category="Sistema e rede",
-            validator= Validators.one_host
+            validator=Validators.one_host,
         ),
 
-        #Módulos e pacotes
+        # Módulos e pacotes
+
         "modulum": CommandInfo(
+            name="modulum",
             powershell="Get-Module",
-            description="Lista os módulos carregados ou disponíveis",
+            description="Lista os módulos carregados ou disponíveis.",
             category="Módulos e pacotes",
-            validator= None
         ),
+
         "importa": CommandInfo(
+            name="importa",
             powershell="Import-Module",
-            description="Carrega um módulo na sessão atual",
+            description="Carrega um módulo.",
             category="Módulos e pacotes",
-            validator= Validators.one_module
+            validator=Validators.one_module,
         ),
+
         "insere": CommandInfo(
+            name="insere",
             powershell="Install-Module",
-            description="Instala um módulo a partir da PowerShell Gallery",
+            description="Instala um módulo.",
             category="Módulos e pacotes",
-            validator= Validators.one_module
+            validator=Validators.one_module,
         ),
 
-        #Formatação e ajuda
+        # Formatação e ajuda
+
         "tabula": CommandInfo(
+            name="tabula",
             powershell="Format-Table",
-            description="Exibe a saída em formato de tabela",
+            description="Exibe a saída em formato de tabela.",
             category="Formatação e ajuda",
-            validator= None
-        ),
-        "indicem": CommandInfo(
-            powershell="Format-List",
-            description="Exibe a saída em formato de lista detalhada",
-            category="Formatação e ajuda",
-            validator= None
-        ),
-        "chartam": CommandInfo(
-            powershell="Out-File",
-            description="Salva a saída de um comando em um arquivo",
-            category="Formatação e ajuda",
-            validator= Validators.one_path
-        ),
-        "auxilium": CommandInfo(
-            powershell="Get-Help",
-            description="Mostra a documentação/ajuda de um comando",
-            category="Formatação e ajuda",
-            validator= None
-        ),
-        "mandatum": CommandInfo(
-            powershell="Get-Command",
-            description="Lista os comandos disponíveis no sistema",
-            category="Formatação e ajuda",
-            validator= None
-        ),
-        "membrum": CommandInfo(
-            powershell="Get-Member",
-            description="Mostra as propriedades e métodos de um objeto",
-            category="Formatação e ajuda",
-            validator= None
         ),
 
+        "indicem": CommandInfo(
+            name="indicem",
+            powershell="Format-List",
+            description="Exibe a saída em formato de lista.",
+            category="Formatação e ajuda",
+        ),
+
+        "chartam": CommandInfo(
+            name="chartam",
+            powershell="Out-File",
+            description="Salva a saída em um arquivo.",
+            category="Formatação e ajuda",
+            validator=Validators.one_path,
+        ),
+
+        "auxilium": CommandInfo(
+            name="auxilium",
+            powershell="Get-Help",
+            description="Mostra a documentação de um comando.",
+            category="Formatação e ajuda",
+        ),
+
+        "mandatum": CommandInfo(
+            name="mandatum",
+            powershell="Get-Command",
+            description="Lista os comandos disponíveis.",
+            category="Formatação e ajuda",
+        ),
+
+        "membrum": CommandInfo(
+            name="membrum",
+            powershell="Get-Member",
+            description="Mostra propriedades e métodos de um objeto.",
+            category="Formatação e ajuda",
+        ),
+
+        #Shell
+
+        "exi": CommandInfo(
+            name="exi",
+            powershell="exit",
+            description="Encerra a sessão do Arbitrium.",
+            category="Shell",
+            builtin="exit",
+    ),
     }
 
     @classmethod

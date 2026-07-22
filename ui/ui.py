@@ -12,7 +12,7 @@ from core.commands import CommandInfo
 
 class UI:
 
-    VERSION = "0.3.0"
+    VERSION = "0.4.0"
 
     BANNER = r"""
         █████╗ ██████╗ ██████╗ ██╗████████╗██████╗ ██╗██╗   ██╗███╗   ███╗

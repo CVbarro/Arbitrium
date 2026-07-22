@@ -1,7 +1,9 @@
 import typer
 
 from cli.cli import CLI
-from core import Context, Executor, Session, Shell
+from core import Context, Session
+from core.executor import Executor
+from core.shell import Shell
 from ui import UI
 
 app = typer.Typer()
@@ -12,7 +14,7 @@ def main():
 
     UI.banner()
     cli = CLI(
-        wrapper=Shell(), 
+        shell=Shell(), 
         executor=Executor(), 
         context=Context(), 
         session=Session()

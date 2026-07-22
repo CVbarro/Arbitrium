@@ -1,17 +1,33 @@
 import subprocess
 
+from .builtins import BuiltinExecutor
 from .commands import ParsedCommand, ParsedPipeline
+from .execution_result import ExecutionResult
 from .session import Context
 from .utils import ExecutionError
 
 
 class Executor:
 
+    def __init__(self) -> None:
+        self._builtin = BuiltinExecutor()
+
     def execute(
         self,
         pipeline: ParsedPipeline,
         context: Context,
-    ) -> subprocess.CompletedProcess[str]:
+    ) -> ExecutionResult:
+
+        if len(pipeline.commands) == 1:
+
+            result = self._builtin.execute(
+                pipeline.commands[0],
+                context,
+            )
+
+            if result is not None:
+                context.last_exit_code = result.returncode
+                return result
 
         pipeline_command = self._build_pipeline(pipeline)
 
@@ -22,7 +38,8 @@ class Executor:
         ]
 
         try:
-            result = subprocess.run(
+
+            process = subprocess.run(
                 cmd,
                 cwd=context.cwd,
                 env=context.env,
@@ -32,18 +49,23 @@ class Executor:
             )
 
         except OSError as e:
+
             context.last_exit_code = -1
             raise ExecutionError(str(e)) from e
 
-        context.last_exit_code = result.returncode
+        context.last_exit_code = process.returncode
 
-        if result.returncode != 0:
+        if process.returncode != 0:
             raise ExecutionError(
-                result.stderr.strip()
+                process.stderr.strip()
                 or "Falha ao executar o comando."
             )
 
-        return result
+        return ExecutionResult(
+            stdout=process.stdout,
+            stderr=process.stderr,
+            returncode=process.returncode,
+        )
 
     @classmethod
     def _build_pipeline(
@@ -69,6 +91,7 @@ class Executor:
     def _build_command(
         command: ParsedCommand,
     ) -> str:
+
         return " ".join(
             [
                 command.info.powershell,
