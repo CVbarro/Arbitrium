@@ -295,7 +295,34 @@ class CommandRegistry:
             description="Encerra a sessão do Arbitrium.",
             category="Shell",
             builtin="exit",
-    ),
+        ),
+
+        "purga": CommandInfo(
+            name="purga",
+            powershell="Clear-Host",
+            description="Limpa a tela.",
+            category="Shell",
+            validator=Validators.no_args,
+            builtin="clear",
+        ),
+
+        "removevar": CommandInfo(
+            name="removevar",
+            powershell="Remove-Variable",
+            description="Remove uma variável.",
+            category="Shell",
+            validator=Validators.one_variable,  
+            builtin="unset",
+        ),
+
+        "historia": CommandInfo(
+            name="historia",
+            powershell="Get-History",
+            description="Exibe o histórico de comandos da sessão.",
+            category="Shell",
+            validator=Validators.no_args,
+            builtin="history",
+        ),
     }
 
     @classmethod

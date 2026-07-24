@@ -4,13 +4,15 @@ from unittest.mock import patch
 
 import pytest
 
-from core import Context, Executor
+from core import Context
 from core.commands import (
     CommandInfo,
     ParsedCommand,
     ParsedPipeline,
     Redirect,
 )
+from core.execution_result import ExecutionResult
+from core.executor import Executor
 from core.utils import ExecutionError
 
 # ------------------------------------------------------------------
@@ -19,14 +21,19 @@ from core.utils import ExecutionError
 
 
 def make_command(
-    powershell: str = "Get-Location",
+    powershell: str = "Get-Process",
     args: list[str] | None = None,
+    *,
+    builtin: str | None = None,
 ) -> ParsedCommand:
+
     return ParsedCommand(
         info=CommandInfo(
+            name="teste",
             powershell=powershell,
             description="Teste",
             category="Teste",
+            builtin=builtin,
         ),
         args=args or [],
         raw="teste",
@@ -37,6 +44,7 @@ def make_pipeline(
     commands: list[ParsedCommand],
     redirect: Redirect | None = None,
 ) -> ParsedPipeline:
+
     return ParsedPipeline(
         commands=commands,
         redirect=redirect,
@@ -49,15 +57,17 @@ def make_pipeline(
 
 
 def test_build_command_without_arguments():
+
     command = make_command()
 
     assert (
         Executor._build_command(command)
-        == "Get-Location"
+        == "Get-Process"
     )
 
 
 def test_build_command_with_arguments():
+
     command = make_command(
         powershell="Get-Content",
         args=["teste.txt"],
@@ -75,6 +85,7 @@ def test_build_command_with_arguments():
 
 
 def test_build_pipeline_single_command():
+
     pipeline = make_pipeline(
         [
             make_command(),
@@ -83,15 +94,22 @@ def test_build_pipeline_single_command():
 
     assert (
         Executor._build_pipeline(pipeline)
-        == "Get-Location"
+        == "Get-Process"
     )
 
 
 def test_build_pipeline_multiple_commands():
+
     pipeline = make_pipeline(
         [
-            make_command("Get-Content", ["teste.txt"]),
-            make_command("Select-String", ["erro"]),
+            make_command(
+                "Get-Content",
+                ["teste.txt"],
+            ),
+            make_command(
+                "Select-String",
+                ["erro"],
+            ),
         ]
     )
 
@@ -114,6 +132,7 @@ def test_build_pipeline_redirects(
     operator: str,
     target: str,
 ):
+
     pipeline = make_pipeline(
         [
             make_command(
@@ -134,10 +153,17 @@ def test_build_pipeline_redirects(
 
 
 def test_build_pipeline_with_redirect():
+
     pipeline = make_pipeline(
         [
-            make_command("Get-Content", ["teste.txt"]),
-            make_command("Select-String", ["erro"]),
+            make_command(
+                "Get-Content",
+                ["teste.txt"],
+            ),
+            make_command(
+                "Select-String",
+                ["erro"],
+            ),
         ],
         Redirect(
             operator=">",
@@ -158,6 +184,7 @@ def test_build_pipeline_with_redirect():
 
 @patch("core.executor.subprocess.run")
 def test_execute_success(mock_run):
+
     mock_run.return_value = subprocess.CompletedProcess(
         args=[],
         returncode=0,
@@ -169,7 +196,11 @@ def test_execute_success(mock_run):
     context = Context()
 
     result = executor.execute(
-        make_pipeline([make_command()]),
+        make_pipeline(
+            [
+                make_command(),
+            ]
+        ),
         context,
     )
 
@@ -180,37 +211,7 @@ def test_execute_success(mock_run):
 
 @patch("core.executor.subprocess.run")
 def test_execute_calls_subprocess(mock_run):
-    mock_run.return_value = subprocess.CompletedProcess(
-        args=[],
-        returncode=0,
-        stdout="",
-        stderr="",
-    )
 
-    executor = Executor()
-    context = Context()
-
-    executor.execute(
-        make_pipeline([make_command()]),
-        context,
-    )
-
-    mock_run.assert_called_once_with(
-        [
-            "powershell",
-            "-Command",
-            "Get-Location",
-        ],
-        cwd=context.cwd,
-        env=context.env,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-
-
-@patch("core.executor.subprocess.run")
-def test_execute_pipeline(mock_run):
     mock_run.return_value = subprocess.CompletedProcess(
         args=[],
         returncode=0,
@@ -224,8 +225,50 @@ def test_execute_pipeline(mock_run):
     executor.execute(
         make_pipeline(
             [
-                make_command("Get-Content", ["teste.txt"]),
-                make_command("Select-String", ["erro"]),
+                make_command(),
+            ]
+        ),
+        context,
+    )
+
+    mock_run.assert_called_once_with(
+        [
+            "powershell",
+            "-Command",
+            "Get-Process",
+        ],
+        cwd=context.cwd,
+        env=context.env,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+
+@patch("core.executor.subprocess.run")
+def test_execute_pipeline(mock_run):
+
+    mock_run.return_value = subprocess.CompletedProcess(
+        args=[],
+        returncode=0,
+        stdout="",
+        stderr="",
+    )
+
+    executor = Executor()
+    context = Context()
+
+    executor.execute(
+        make_pipeline(
+            [
+                make_command(
+                    "Get-Content",
+                    ["teste.txt"],
+                ),
+                make_command(
+                    "Select-String",
+                    ["erro"],
+                ),
             ]
         ),
         context,
@@ -247,6 +290,7 @@ def test_execute_pipeline(mock_run):
 
 @patch("core.executor.subprocess.run")
 def test_execute_uses_context_cwd(mock_run):
+
     mock_run.return_value = subprocess.CompletedProcess(
         args=[],
         returncode=0,
@@ -258,7 +302,11 @@ def test_execute_uses_context_cwd(mock_run):
     context.cwd = Path("C:/Windows")
 
     Executor().execute(
-        make_pipeline([make_command()]),
+        make_pipeline(
+            [
+                make_command(),
+            ]
+        ),
         context,
     )
 
@@ -266,7 +314,7 @@ def test_execute_uses_context_cwd(mock_run):
         [
             "powershell",
             "-Command",
-            "Get-Location",
+            "Get-Process",
         ],
         cwd=Path("C:/Windows"),
         env=context.env,
@@ -277,12 +325,42 @@ def test_execute_uses_context_cwd(mock_run):
 
 
 # ------------------------------------------------------------------
+# Builtins
+# ------------------------------------------------------------------
+
+
+@patch("core.executor.BuiltinExecutor.execute")
+def test_execute_calls_builtin(mock_builtin):
+
+    mock_builtin.return_value = ExecutionResult()
+
+    executor = Executor()
+    context = Context()
+
+    executor.execute(
+        make_pipeline(
+            [
+                make_command(
+                    powershell="Set-Location",
+                    builtin="cd",
+                    args=["C:/"],
+                )
+            ]
+        ),
+        context,
+    )
+
+    mock_builtin.assert_called_once()
+
+
+# ------------------------------------------------------------------
 # Errors
 # ------------------------------------------------------------------
 
 
 @patch("core.executor.subprocess.run")
 def test_execute_raises_os_error(mock_run):
+
     mock_run.side_effect = OSError(
         "PowerShell não encontrado"
     )
@@ -295,7 +373,11 @@ def test_execute_raises_os_error(mock_run):
         match="PowerShell não encontrado",
     ):
         executor.execute(
-            make_pipeline([make_command()]),
+            make_pipeline(
+                [
+                    make_command(),
+                ]
+            ),
             context,
         )
 
@@ -304,6 +386,7 @@ def test_execute_raises_os_error(mock_run):
 
 @patch("core.executor.subprocess.run")
 def test_execute_raises_execution_error(mock_run):
+
     mock_run.return_value = subprocess.CompletedProcess(
         args=[],
         returncode=1,
@@ -319,7 +402,11 @@ def test_execute_raises_execution_error(mock_run):
         match="Comando inválido",
     ):
         executor.execute(
-            make_pipeline([make_command()]),
+            make_pipeline(
+                [
+                    make_command(),
+                ]
+            ),
             context,
         )
 

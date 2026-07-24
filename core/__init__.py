@@ -1,3 +1,4 @@
+from .builtins import BuiltinExecutor as BuiltinExecutor
 from .commands import CommandInfo as CommandInfo
 from .commands import CommandRegistry as CommandRegistry
 from .commands import ParsedCommand as ParsedCommand
@@ -17,5 +18,6 @@ __all__ = [
     "ArbitriumError",
     "TranslationError",
     "ExecutionResult",
+    "BuiltinExecutor"
     
 ]

@@ -15,6 +15,13 @@ class Shell(Wrapper):
         raw_input: str,
     ) -> ParsedPipeline:
 
+        raw_input = raw_input.strip()
+
+        if not raw_input:
+            raise TranslationError(
+                "Nenhum comando informado."
+            )
+
         command_text, redirect = self._parse_redirect(raw_input)
 
         segments = self._split_pipeline(

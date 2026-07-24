@@ -165,6 +165,9 @@ def test_translate_empty(shell):
     with pytest.raises(TranslationError):
         shell.translate("")
 
+def test_translate_only_spaces(shell):
+    with pytest.raises(TranslationError):
+        shell.translate("     ")
 
 def test_translate_unknown_command(shell):
     with pytest.raises(TranslationError):
@@ -184,3 +187,66 @@ def test_translate_redirect_without_target(shell):
 def test_translate_invalid_pipeline(shell):
     with pytest.raises(TranslationError):
         shell.translate("ubi | | lege")
+
+
+# ------------------------------------------------------------------
+# Tokenizer
+# ------------------------------------------------------------------
+
+
+def test_tokenize_simple(shell):
+    assert shell._tokenize("ubi") == ["ubi"]
+
+
+def test_tokenize_multiple_arguments(shell):
+    assert shell._tokenize(
+        "loco pasta arquivo"
+    ) == [
+        "loco",
+        "pasta",
+        "arquivo",
+    ]
+
+
+def test_tokenize_windows_path(shell):
+    assert shell._tokenize(
+        r"loco C:\Users\delta\Desktop"
+    ) == [
+        "loco",
+        r"C:\Users\delta\Desktop",
+    ]
+
+
+def test_tokenize_double_quotes(shell):
+    assert shell._tokenize(
+        'lege "C:\\Program Files\\teste.txt"'
+    ) == [
+        "lege",
+        r"C:\Program Files\teste.txt",
+    ]
+
+
+def test_tokenize_single_quotes(shell):
+    assert shell._tokenize(
+        "lege 'arquivo teste.txt'"
+    ) == [
+        "lege",
+        "arquivo teste.txt",
+    ]
+
+
+def test_tokenize_multiple_quoted_arguments(shell):
+    assert shell._tokenize(
+        'copy "arquivo 1.txt" "arquivo 2.txt"'
+    ) == [
+        "copy",
+        "arquivo 1.txt",
+        "arquivo 2.txt",
+    ]
+
+
+def test_tokenize_unclosed_quotes(shell):
+    with pytest.raises(TranslationError):
+        shell._tokenize(
+            'lege "arquivo'
+        )

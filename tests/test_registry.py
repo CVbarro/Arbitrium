@@ -83,7 +83,7 @@ def test_command_description():
     command = CommandRegistry.get("ubi")
 
     assert command is not None
-    assert command.description == "Mostra qual é o diretório atual"
+    assert command.description == "Mostra qual é o diretório atual."
 
 
 def test_nexus_maps_to_test_connection():
