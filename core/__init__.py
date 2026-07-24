@@ -1,23 +1,41 @@
-from .builtins import BuiltinExecutor as BuiltinExecutor
-from .commands import CommandInfo as CommandInfo
-from .commands import CommandRegistry as CommandRegistry
-from .commands import ParsedCommand as ParsedCommand
-from .execution_result import ExecutionResult as ExecutionResult
-from .session import Context as Context
-from .session import Session as Session
-from .utils import ArbitriumError as ArbitriumError
-from .utils import TranslationError as TranslationError
-from .utils import Validators as Validators
+from .commands import CommandInfo
+from .commands import CommandRegistry
+from .commands import ParsedCommand
+from .commands import ParsedPipeline
+from .commands import Redirect
+
+from .executor import Executor
+from .execution_result import ExecutionResult
+
+from .session import Context
+from .session import Session
+
+from .shell import Shell
+from .wrapper import Wrapper
+
+from .utils import (
+    ArbitriumError,
+    ExecutionError,
+    TranslationError,
+    ValidationError,
+    Validators,
+)
 
 __all__ = [
     "CommandInfo",
     "CommandRegistry",
     "ParsedCommand",
-    "Session",
-    "Context",
-    "ArbitriumError",
-    "TranslationError",
+    "ParsedPipeline",
+    "Redirect",
+    "Executor",
     "ExecutionResult",
-    "BuiltinExecutor"
-    
+    "Context",
+    "Session",
+    "Shell",
+    "Wrapper",
+    "ArbitriumError",
+    "ExecutionError",
+    "TranslationError",
+    "ValidationError",
+    "Validators",
 ]

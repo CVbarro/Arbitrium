@@ -1,6 +1,6 @@
 import typer
 
-from cli.cli import CLI
+from cli import CLI
 from core import Context, Session
 from core.executor import Executor
 from core.shell import Shell

@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import os
 
-from core import Context, ExecutionResult, ParsedCommand
-from core.utils import ExecutionError
-
+from ..commands import ParsedCommand
+from ..execution_result import ExecutionResult
+from ..session import Context
+from ..utils import ExecutionError
 
 class BuiltinExecutor:
 
