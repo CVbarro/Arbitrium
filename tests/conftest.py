@@ -1,6 +1,7 @@
 import pytest
 
-from core import BuiltinExecutor, Context
+from core import Context
+from core.builtins import BuiltinExecutor
 from core.shell import Shell
 
 

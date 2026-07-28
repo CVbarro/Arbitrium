@@ -9,10 +9,12 @@ from rich.table import Table
 
 from core.commands import CommandInfo
 
+from .prompt_session import PromptSession
+
 
 class UI:
 
-    VERSION = "0.5.0"
+    VERSION = "0.5.1"
 
     BANNER = r"""
         █████╗ ██████╗ ██████╗ ██╗████████╗██████╗ ██╗██╗   ██╗███╗   ███╗
@@ -25,15 +27,29 @@ class UI:
 
     _console = Console()
 
+    _prompt: PromptSession | None = None
+
     # ==========================================================
     # INPUT
     # ==========================================================
 
     @classmethod
+    def configure_prompt(
+        cls,
+        prompt: PromptSession,
+    ) -> None:
+
+        cls._prompt = prompt
+
+    @classmethod
     def prompt(cls) -> str:
-        return cls._console.input(
-            "[bold #B08D57]ARBITRIUM[/bold #B08D57] [dim]> [/dim]"
-        )
+
+        if cls._prompt is None:
+            raise RuntimeError(
+                "PromptSession não configurado."
+            )
+
+        return cls._prompt.prompt()
 
     # ==========================================================
     # OUTPUT
@@ -66,19 +82,28 @@ class UI:
     @classmethod
     def banner(cls) -> None:
 
-        cls._console.print()
-
         cls._console.print(
+
             Align.center(
+
                 Panel.fit(
+
                     f"[bold #F5F5F5]{cls.BANNER}[/bold #F5F5F5]",
+
                     title="[bold #B08D57]ARBITRIUM[/bold #B08D57]",
+
                     subtitle=f"[italic #8C8C8C]v{cls.VERSION}[/italic #8C8C8C]",
+
                     border_style="#4A4A4A",
+
                     box=box.DOUBLE,
-                    padding=(1, 3),
+
+                    padding=(0, 3),
+
                 )
+
             )
+
         )
 
     # ==========================================================
@@ -159,19 +184,18 @@ class UI:
             cutoff=0.6,
         )
 
-        if not suggestions:
-            return
+        if suggestions:
 
-        cls._console.print()
+            cls._console.print()
 
-        cls._console.print(
-            "[bold #B08D57]Você quis dizer?[/bold #B08D57]"
-        )
-
-        for suggestion in suggestions:
             cls._console.print(
-                f"  • [bold]{suggestion}[/bold]"
+                "[bold #B08D57]Você quis dizer?[/bold #B08D57]"
             )
+
+            for suggestion in suggestions:
+                cls._console.print(
+                    f"  • [bold]{suggestion}[/bold]"
+                )
 
     # ==========================================================
     # SESSION

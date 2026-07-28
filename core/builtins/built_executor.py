@@ -7,6 +7,7 @@ from ..execution_result import ExecutionResult
 from ..session import Context
 from ..utils import ExecutionError
 
+
 class BuiltinExecutor:
 
     def __init__(self) -> None:

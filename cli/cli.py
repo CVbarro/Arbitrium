@@ -1,3 +1,5 @@
+from prompt_toolkit.patch_stdout import patch_stdout
+
 from core import (
     ArbitriumError,
     CommandRegistry,
@@ -5,9 +7,20 @@ from core import (
     Session,
     TranslationError,
 )
+from core.completion import (
+    CommandProvider,
+    CompletionEngine,
+    HistoryProvider,
+    PathProvider,
+    VariableProvider,
+)
 from core.executor import Executor
 from core.shell import Shell
-from ui import UI
+from ui import (
+    UI,
+    PromptCompleter,
+    PromptSession,
+)
 
 
 class CLI:
@@ -28,6 +41,33 @@ class CLI:
         self.shell = shell
         self.executor = executor
 
+        # =====================================================
+        # Autocomplete
+        # =====================================================
+
+        command_provider = CommandProvider()
+        path_provider = PathProvider()
+        variable_provider = VariableProvider()
+        history_provider = HistoryProvider()
+
+        engine = CompletionEngine(
+            command_provider=command_provider,
+            path_provider=path_provider,
+            variable_provider=variable_provider,
+            history_provider=history_provider,
+        )
+
+        completer = PromptCompleter(
+            engine=engine,
+            context=self.context,
+        )
+
+        prompt = PromptSession(
+            completer=completer,
+        )
+
+        UI.configure_prompt(prompt)
+
     def _help(self) -> None:
         UI.help(CommandRegistry.all())
 
@@ -39,7 +79,14 @@ class CLI:
 
         while True:
 
-            entry = UI.prompt().strip()
+            try:
+                with patch_stdout():
+                    entry = UI.prompt().strip()
+
+            except (EOFError, KeyboardInterrupt):
+                self.session.save(self.context)
+                UI.exit()
+                break
 
             if not entry:
                 continue
