@@ -14,7 +14,7 @@ from .prompt_session import PromptSession
 
 class UI:
 
-    VERSION = "0.5.1"
+    VERSION = "0.7.0"
 
     BANNER = r"""
         █████╗ ██████╗ ██████╗ ██╗████████╗██████╗ ██╗██╗   ██╗███╗   ███╗

@@ -1,7 +1,12 @@
+from __future__ import annotations
+
 import subprocess
 
 from .builtins import BuiltinExecutor
-from .commands import ParsedCommand, ParsedPipeline
+from .commands import (
+    ParsedCommand,
+    ParsedPipeline,
+)
 from .execution_result import ExecutionResult
 from .session import Context
 from .utils import ExecutionError
@@ -10,6 +15,7 @@ from .utils import ExecutionError
 class Executor:
 
     def __init__(self) -> None:
+
         self._builtin = BuiltinExecutor()
 
     def execute(
@@ -26,10 +32,16 @@ class Executor:
             )
 
             if result is not None:
-                context.last_exit_code = result.returncode
+
+                context.last_exit_code = (
+                    result.returncode
+                )
+
                 return result
 
-        pipeline_command = self._build_pipeline(pipeline)
+        pipeline_command = self._build_pipeline(
+            pipeline,
+        )
 
         cmd = [
             "powershell",
@@ -48,14 +60,20 @@ class Executor:
                 check=False,
             )
 
-        except OSError as e:
+        except OSError as error:
 
             context.last_exit_code = -1
-            raise ExecutionError(str(e)) from e
 
-        context.last_exit_code = process.returncode
+            raise ExecutionError(
+                str(error),
+            ) from error
+
+        context.last_exit_code = (
+            process.returncode
+        )
 
         if process.returncode != 0:
+
             raise ExecutionError(
                 process.stderr.strip()
                 or "Falha ao executar o comando."

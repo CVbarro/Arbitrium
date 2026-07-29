@@ -15,6 +15,7 @@ from core.completion import (
     VariableProvider,
 )
 from core.executor import Executor
+from core.history import HistoryManager
 from core.shell import Shell
 from ui import (
     UI,
@@ -31,12 +32,12 @@ class CLI:
         executor: Executor,
         context: Context,
         session: Session,
+        history: HistoryManager,
     ) -> None:
 
         self.context = context
         self.session = session
-
-        self.session.restore_into(self.context)
+        self.history = history
 
         self.shell = shell
         self.executor = executor
@@ -64,6 +65,7 @@ class CLI:
 
         prompt = PromptSession(
             completer=completer,
+            history=self.history,
         )
 
         UI.configure_prompt(prompt)
@@ -80,10 +82,12 @@ class CLI:
         while True:
 
             try:
+
                 with patch_stdout():
                     entry = UI.prompt().strip()
 
             except (EOFError, KeyboardInterrupt):
+
                 self.session.save(self.context)
                 UI.exit()
                 break
@@ -97,6 +101,7 @@ class CLI:
                     self._help()
 
                 case "sair" | "exit" | "quit":
+
                     self.session.save(self.context)
                     UI.exit()
                     break
@@ -105,20 +110,26 @@ class CLI:
 
                     try:
 
-                        self.context.record(entry)
-
-                        parsed = self.shell.translate(entry)
+                        parsed = self.shell.translate(
+                            entry,
+                        )
 
                         result = self.executor.execute(
                             parsed,
                             self.context,
                         )
 
+                        self.history.record(
+                            entry,
+                        )
+
                         self.context.last_exit_code = (
                             result.returncode
                         )
 
-                        self.session.save(self.context)
+                        self.session.save(
+                            self.context,
+                        )
 
                         if result.stdout:
                             UI.output(result.stdout)
@@ -129,7 +140,7 @@ class CLI:
                     except TranslationError:
 
                         command = entry.split(
-                            maxsplit=1
+                            maxsplit=1,
                         )[0]
 
                         UI.command_not_found(
@@ -138,14 +149,22 @@ class CLI:
                         )
 
                     except SystemExit:
-                        self.session.save(self.context)
+
+                        self.session.save(
+                            self.context,
+                        )
+
                         UI.exit()
                         break
 
                     except ArbitriumError as error:
-                        UI.error(str(error))
+
+                        UI.error(
+                            str(error),
+                        )
 
                     except Exception as error:
+
                         UI.error(
                             f"Erro interno: {error}"
                         )
