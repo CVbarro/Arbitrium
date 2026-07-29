@@ -1,3 +1,4 @@
+from .alias import AliasResolver
 from .commands import (
     CommandRegistry,
     ParsedCommand,
@@ -28,10 +29,15 @@ class Shell(Wrapper):
             command_text,
         )
 
-        commands = [
-            self._parse_command(segment)
-            for segment in segments
-        ]
+        commands: list[ParsedCommand] = []
+
+        for segment in segments:
+
+            resolved = AliasResolver.resolve(segment)
+
+            commands.append(
+                self._parse_command(resolved)
+            )
 
         return ParsedPipeline(
             commands=commands,
