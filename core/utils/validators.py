@@ -55,7 +55,7 @@ class Validators:
 
     @staticmethod
     def one_variable(args: list[str]) -> None:
-        if len(args) != 1:
-            raise ValidationError(
-                "Esperado o nome da variável."
-            )
+        Validators._expect_one(
+            args,
+            "Esperado o nome da variável.",
+        )

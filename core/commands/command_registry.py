@@ -132,6 +132,8 @@ class CommandRegistry:
             powershell="Get-Variable",
             description="Mostra o valor de variáveis do PowerShell.",
             category="Variáveis e objetos",
+            validator=Validators.no_args,
+            builtin="variables",
         ),
 
         "ponevar": CommandInfo(
