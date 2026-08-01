@@ -17,7 +17,7 @@ class CommandProvider:
 
         matches = [
             command
-            for command in CommandRegistry.COMMANDS
+            for command in CommandRegistry.all()
             if command.startswith(prefix)
         ]
 

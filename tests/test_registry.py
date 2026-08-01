@@ -86,8 +86,7 @@ def test_command_description():
     assert command.description == "Mostra qual é o diretório atual."
 
 
-def test_nexus_maps_to_test_connection():
-    command = CommandRegistry.get("nexus")
+def test_nexus_maps_to_test_net_connection():
+    info = CommandRegistry.get("nexus")
 
-    assert command is not None
-    assert command.powershell == "Test-Connection"
+    assert info.powershell == "Test-NetConnection"
