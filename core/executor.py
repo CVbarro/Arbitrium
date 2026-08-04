@@ -6,8 +6,10 @@ from .builtins import BuiltinExecutor
 from .commands import (
     ParsedCommand,
     ParsedPipeline,
+    Target,
 )
 from .execution_result import ExecutionResult
+from .runtime import RuntimeFactory
 from .session import Context
 from .utils import ExecutionError
 
@@ -17,6 +19,7 @@ class Executor:
     def __init__(self) -> None:
 
         self._builtin = BuiltinExecutor()
+        self._runtime = RuntimeFactory()
 
     def execute(
         self,
@@ -39,15 +42,18 @@ class Executor:
 
                 return result
 
-        pipeline_command = self._build_pipeline(
-            pipeline,
+        runtime = self._runtime.get(
+            context.target,
         )
 
-        cmd = [
-            "powershell",
-            "-Command",
+        pipeline_command = self._build_pipeline(
+            pipeline,
+            context.target,
+        )
+
+        cmd = runtime.build_command(
             pipeline_command,
-        ]
+        )
 
         try:
 
@@ -89,10 +95,14 @@ class Executor:
     def _build_pipeline(
         cls,
         pipeline: ParsedPipeline,
+        target: Target,
     ) -> str:
 
         pipeline_command = " | ".join(
-            cls._build_command(command)
+            cls._build_command(
+                command,
+                target,
+            )
             for command in pipeline.commands
         )
 
@@ -108,11 +118,30 @@ class Executor:
     @staticmethod
     def _build_command(
         command: ParsedCommand,
+        target: Target,
     ) -> str:
+
+        if command.info.command is None:
+
+            raise ExecutionError(
+                f"O comando '{command.info.name}' não possui implementação."
+            )
+
+        executable = command.info.command.get(
+            target,
+        )
+
+        if executable is None:
+
+            raise ExecutionError(
+                f"O comando '{command.info.name}' "
+                f"não possui implementação para "
+                f"{target.value}."
+            )
 
         return " ".join(
             [
-                command.info.powershell,
+                executable,
                 *command.args,
             ]
         )

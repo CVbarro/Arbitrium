@@ -37,11 +37,11 @@ class PromptCompleter(Completer):
             context=self.context,
         )
 
-        current = document.get_word_before_cursor()
+        current_token = document.get_word_before_cursor()
 
         for suggestion in suggestions:
 
             yield Completion(
                 suggestion,
-                start_position=-len(current),
+                start_position=-len(current_token),
             )

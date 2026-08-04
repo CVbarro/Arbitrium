@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 
 from ..commands import ParsedCommand
+from ..commands.builtin_name import BuiltinName
 from ..execution_result import ExecutionResult
 from ..session import Context
 from ..utils import ExecutionError
@@ -14,16 +16,22 @@ class BuiltinExecutor:
 
     def __init__(self) -> None:
 
-        self._handlers = {
-            "cd": self._cd,
-            "pwd": self._pwd,
-            "history": self._history,
-            "export": self._export,
-            "unset": self._unset,
-            "alias": self._alias,
-            "clear": self._clear,
-            "exit": self._exit,
-            "variables": self._variables,
+        self._handlers: dict[
+            str,
+            Callable[
+                [ParsedCommand, Context],
+                ExecutionResult,
+            ],
+        ] = {
+            BuiltinName.CD: self._cd,
+            BuiltinName.PWD: self._pwd,
+            BuiltinName.HISTORY: self._history,
+            BuiltinName.EXPORT: self._export,
+            BuiltinName.UNSET: self._unset,
+            BuiltinName.VARIABLES: self._variables,
+            BuiltinName.ALIAS: self._alias,
+            BuiltinName.CLEAR: self._clear,
+            BuiltinName.EXIT: self._exit,
         }
 
     def execute(
@@ -45,6 +53,19 @@ class BuiltinExecutor:
             )
 
         return handler(command, context)
+
+    # ---------------------------------------------------------
+    # Helpers
+    # ---------------------------------------------------------
+
+    @staticmethod
+    def _variable_builtin(
+        context: Context,
+    ) -> VariableBuiltin:
+
+        return VariableBuiltin(
+            VariableManager(context)
+        )
 
     # ---------------------------------------------------------
     # Navegação
@@ -102,8 +123,8 @@ class BuiltinExecutor:
         context: Context,
     ) -> ExecutionResult:
 
-        builtin = VariableBuiltin(
-            VariableManager(context)
+        builtin = BuiltinExecutor._variable_builtin(
+            context,
         )
 
         for arg in command.args:
@@ -113,7 +134,10 @@ class BuiltinExecutor:
                     f"Variável inválida: {arg}"
                 )
 
-            name, value = arg.split("=", 1)
+            name, value = arg.split(
+                "=",
+                1,
+            )
 
             builtin.set(
                 name,
@@ -128,14 +152,30 @@ class BuiltinExecutor:
         context: Context,
     ) -> ExecutionResult:
 
-        builtin = VariableBuiltin(
-            VariableManager(context)
+        builtin = BuiltinExecutor._variable_builtin(
+            context,
         )
 
         for name in command.args:
             builtin.remove(name)
 
         return ExecutionResult()
+
+    @staticmethod
+    def _variables(
+        command: ParsedCommand,
+        context: Context,
+    ) -> ExecutionResult:
+
+        builtin = BuiltinExecutor._variable_builtin(
+            context,
+        )
+
+        return builtin.show()
+
+    # ---------------------------------------------------------
+    # Alias
+    # ---------------------------------------------------------
 
     @staticmethod
     def _alias(
@@ -147,18 +187,6 @@ class BuiltinExecutor:
             "Builtin 'alias' ainda não implementado."
         )
 
-    @staticmethod
-    def _variables(
-        command: ParsedCommand,
-        context: Context,
-    ) -> ExecutionResult:
-
-        builtin = VariableBuiltin(
-            VariableManager(context)
-        )
-
-        return builtin.show()
-
     # ---------------------------------------------------------
     # Utilidades
     # ---------------------------------------------------------
@@ -169,7 +197,11 @@ class BuiltinExecutor:
         context: Context,
     ) -> ExecutionResult:
 
-        os.system("cls")
+        os.system(
+            "cls"
+            if os.name == "nt"
+            else "clear"
+        )
 
         return ExecutionResult()
 

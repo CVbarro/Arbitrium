@@ -1,5 +1,7 @@
 from ..utils import Validators
 from .command_info import CommandInfo
+from .command_target import CommandTarget
+from .target import Target
 
 # ==========================================================
 # Módulos e Pacotes
@@ -9,7 +11,11 @@ MODULES: dict[str, CommandInfo] = {
 
     "importa": CommandInfo(
         name="importa",
-        powershell="Import-Module",
+        command=CommandTarget(
+            targets={
+                Target.POWERSHELL: "Import-Module",
+            },
+        ),
         description="Carrega um módulo.",
         category="Módulos e pacotes",
         validator=Validators.one_module,
@@ -17,7 +23,11 @@ MODULES: dict[str, CommandInfo] = {
 
     "insere": CommandInfo(
         name="insere",
-        powershell="Install-Module",
+        command=CommandTarget(
+            targets={
+                Target.POWERSHELL: "Install-Module",
+            },
+        ),
         description="Instala um módulo.",
         category="Módulos e pacotes",
         validator=Validators.one_module,
@@ -25,7 +35,11 @@ MODULES: dict[str, CommandInfo] = {
 
     "modulum": CommandInfo(
         name="modulum",
-        powershell="Get-Module",
+        command=CommandTarget(
+            targets={
+                Target.POWERSHELL: "Get-Module",
+            },
+        ),
         description="Lista os módulos carregados ou disponíveis.",
         category="Módulos e pacotes",
     ),

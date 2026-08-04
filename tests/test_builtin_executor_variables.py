@@ -1,19 +1,24 @@
 from core.builtins import BuiltinExecutor
-from core.commands import CommandInfo, ParsedCommand
+from core.commands import (
+    BuiltinName,
+    CommandInfo,
+    CommandTarget,
+    ParsedCommand,
+)
 from core.session import Context
 
 
 def make_command(
-    builtin: str,
+    builtin: BuiltinName,
     args: list[str],
-):
+) -> ParsedCommand:
 
     return ParsedCommand(
         info=CommandInfo(
-            name=builtin,
-            powershell="",
+            name=builtin.value,
             description="",
             category="",
+            command=CommandTarget(),  # builtin não precisa de implementação externa
             builtin=builtin,
         ),
         args=args,
@@ -23,11 +28,10 @@ def make_command(
 def test_export():
 
     executor = BuiltinExecutor()
-
     context = Context()
 
     command = make_command(
-        "export",
+        BuiltinName.EXPORT,
         ["ARB_TEST=123"],
     )
 
@@ -42,13 +46,12 @@ def test_export():
 def test_unset():
 
     executor = BuiltinExecutor()
-
     context = Context()
 
     context.env["ARB_TEST"] = "123"
 
     command = make_command(
-        "unset",
+        BuiltinName.UNSET,
         ["ARB_TEST"],
     )
 

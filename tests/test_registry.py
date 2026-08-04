@@ -1,5 +1,5 @@
-
 from core import CommandRegistry
+from core.commands import Target
 from core.utils import Validators
 
 # ------------------------------------------------------------------
@@ -26,7 +26,10 @@ def test_get_existing_command():
     command = CommandRegistry.get("ubi")
 
     assert command is not None
-    assert command.powershell == "Get-Location"
+    assert (
+        command.command.get(Target.POWERSHELL)
+        == "Get-Location"
+    )
 
 
 def test_get_unknown_command():
@@ -83,10 +86,17 @@ def test_command_description():
     command = CommandRegistry.get("ubi")
 
     assert command is not None
-    assert command.description == "Mostra qual é o diretório atual."
+    assert (
+        command.description
+        == "Mostra qual é o diretório atual."
+    )
 
 
 def test_nexus_maps_to_test_net_connection():
     info = CommandRegistry.get("nexus")
 
-    assert info.powershell == "Test-NetConnection"
+    assert info is not None
+    assert (
+        info.command.get(Target.POWERSHELL)
+        == "Test-NetConnection"
+    )

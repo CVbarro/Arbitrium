@@ -1,4 +1,7 @@
+from .builtin_name import BuiltinName
 from .command_info import CommandInfo
+from .command_target import CommandTarget
+from .target import Target
 
 # ==========================================================
 # Shell
@@ -8,26 +11,28 @@ SHELL: dict[str, CommandInfo] = {
 
     "historia": CommandInfo(
         name="historia",
-        powershell="",
+        command=CommandTarget(
+            targets={
+                Target.POWERSHELL: "",
+            },
+        ),
         description="Exibe o histórico de comandos da sessão.",
         category="Shell",
-        builtin="history",
+        builtin=BuiltinName.HISTORY,
     ),
 
     "purga": CommandInfo(
         name="purga",
-        powershell="",
         description="Limpa a tela.",
         category="Shell",
-        builtin="clear",
+        builtin=BuiltinName.CLEAR,
     ),
 
     "exi": CommandInfo(
         name="exi",
-        powershell="",
         description="Encerra a sessão do Arbitrium.",
         category="Shell",
-        builtin="exit",
+        builtin=BuiltinName.EXIT,
     ),
 }
 

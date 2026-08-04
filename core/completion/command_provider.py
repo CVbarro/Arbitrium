@@ -15,10 +15,8 @@ class CommandProvider:
 
         prefix = prefix.lower().strip()
 
-        matches = [
-            command
-            for command in CommandRegistry.all()
-            if command.startswith(prefix)
-        ]
-
-        return sorted(matches)
+        return sorted(
+            command_name
+            for command_name in CommandRegistry.all().keys()
+            if command_name.startswith(prefix)
+        )

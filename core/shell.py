@@ -23,7 +23,7 @@ class Shell(Wrapper):
                 "Nenhum comando informado."
             )
 
-        command_text, redirect = self._parse_redirect(raw_input)
+        command_text, redirect = self._parse_redirection(raw_input)
 
         segments = self._split_pipeline(
             command_text,
@@ -36,7 +36,7 @@ class Shell(Wrapper):
             resolved = AliasResolver.resolve(segment)
 
             commands.append(
-                self._parse_command(resolved)
+                self._parse_segment(resolved)
             )
 
         return ParsedPipeline(
@@ -44,7 +44,7 @@ class Shell(Wrapper):
             redirect=redirect,
         )
 
-    def _parse_command(
+    def _parse_segment(
         self,
         segment: str,
     ) -> ParsedCommand:
@@ -56,43 +56,28 @@ class Shell(Wrapper):
                 "Nenhum comando informado."
             )
 
-        cmdlet, *args = tokens
+        command_name, *args = tokens
 
-        command = CommandRegistry.get(cmdlet.lower())
+        info = CommandRegistry.get(
+            command_name.lower(),
+        )
 
-        if command is None:
+        if info is None:
             raise TranslationError(
-                f"Comando '{cmdlet}' não encontrado."
+                f"Comando '{command_name}' não encontrado."
             )
 
-        if command.validator:
-            command.validator(args)
+        if info.validator:
+            info.validator(args)
 
         return ParsedCommand(
-            info=command,
+            info=info,
             args=args,
             raw=segment.strip(),
         )
 
     @staticmethod
     def _split_pipeline(text: str) -> list[str]:
-        """
-        Divide um pipeline em comandos.
-
-        Exemplo:
-
-            lege a.txt | quaere abc | chartam out.txt
-
-        Resultado:
-
-            [
-                "lege a.txt",
-                "quaere abc",
-                "chartam out.txt",
-            ]
-
-        O caractere '|' dentro de aspas é ignorado.
-        """
 
         commands: list[str] = []
         current: list[str] = []
@@ -101,7 +86,6 @@ class Shell(Wrapper):
 
         for char in text:
 
-            # Dentro de aspas
             if quote is not None:
 
                 if char == quote:
@@ -110,25 +94,22 @@ class Shell(Wrapper):
                 current.append(char)
                 continue
 
-            # Início de aspas
             if char in ("'", '"'):
                 quote = char
                 current.append(char)
                 continue
 
-            # Separador de pipeline
             if char == "|":
 
-                command = "".join(current).strip()
+                segment = "".join(current).strip()
 
-                if not command:
+                if not segment:
                     raise TranslationError(
                         "Pipeline inválido."
                     )
 
-                commands.append(command)
+                commands.append(segment)
                 current.clear()
-
                 continue
 
             current.append(char)
@@ -138,24 +119,15 @@ class Shell(Wrapper):
                 "Aspas não fechadas."
             )
 
-        command = "".join(current).strip()
+        segment = "".join(current).strip()
 
-        if command:
-            commands.append(command)
+        if segment:
+            commands.append(segment)
 
         return commands
 
     @staticmethod
     def _tokenize(command: str) -> list[str]:
-        """
-        Divide um comando em tokens.
-
-        Regras:
-        - Preserva '\\' (caminhos Windows).
-        - Aceita aspas simples e duplas.
-        - Remove as aspas do resultado.
-        - Espaços fora das aspas separam argumentos.
-        """
 
         tokens: list[str] = []
         current: list[str] = []
@@ -164,7 +136,6 @@ class Shell(Wrapper):
 
         for char in command:
 
-            # Estamos dentro de uma string
             if quote is not None:
 
                 if char == quote:
@@ -174,12 +145,10 @@ class Shell(Wrapper):
 
                 continue
 
-            # Início de aspas
             if char in ("'", '"'):
                 quote = char
                 continue
 
-            # Separador de argumentos
             if char.isspace():
 
                 if current:
@@ -188,25 +157,20 @@ class Shell(Wrapper):
 
                 continue
 
-            # Caractere comum
             current.append(char)
 
-        # Aspas não fechadas
         if quote is not None:
             raise TranslationError(
                 "Aspas não fechadas."
             )
 
-        # Último token
         if current:
             tokens.append("".join(current))
 
         return tokens
 
-        
-
     @staticmethod
-    def _parse_redirect(
+    def _parse_redirection(
         text: str,
     ) -> tuple[str, Redirect | None]:
 

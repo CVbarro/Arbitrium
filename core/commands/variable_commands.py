@@ -1,5 +1,8 @@
 from ..utils import Validators
+from .builtin_name import BuiltinName
 from .command_info import CommandInfo
+from .command_target import CommandTarget
+from .target import Target
 
 # ==========================================================
 # Variáveis e Objetos
@@ -9,27 +12,39 @@ VARIABLES: dict[str, CommandInfo] = {
 
     "ponevar": CommandInfo(
         name="ponevar",
-        powershell="Set-Variable",
+        command=CommandTarget(
+            targets={
+                Target.POWERSHELL: "Set-Variable",
+            },
+        ),
         description="Define ou altera o valor de uma variável.",
         category="Variáveis e objetos",
-        builtin="export",
+        builtin=BuiltinName.EXPORT,
     ),
 
     "removevar": CommandInfo(
         name="removevar",
-        powershell="Remove-Variable",
+        command=CommandTarget(
+            targets={
+                Target.POWERSHELL: "Remove-Variable",
+            },
+        ),
         description="Remove uma variável.",
         category="Variáveis e objetos",
         validator=Validators.one_variable,
-        builtin="unset",
+        builtin=BuiltinName.UNSET,
     ),
 
     "variabilis": CommandInfo(
         name="variabilis",
-        powershell="Get-Variable",
+        command=CommandTarget(
+            targets={
+                Target.POWERSHELL: "Get-Variable",
+            },
+        ),
         description="Mostra o valor de variáveis do PowerShell.",
         category="Variáveis e objetos",
-        builtin="variables",
+        builtin=BuiltinName.VARIABLES,
     ),
 }
 

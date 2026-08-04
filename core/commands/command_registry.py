@@ -10,22 +10,21 @@ from .shell_commands import SHELL
 from .system_commands import SYSTEM
 from .variable_commands import VARIABLES
 
-COMMANDS: dict[str, CommandInfo] = {
-    **FILESYSTEM,
-    **FILE_CONTENT,
-    **PROCESS,
-    **OBJECTS,
-    **VARIABLES,
-    **NETWORK,
-    **MODULES,
-    **FORMATTING,
-    **SYSTEM,
-    **SHELL,
-}
-
 
 class CommandRegistry:
-    COMMANDS = COMMANDS
+
+    COMMANDS: dict[str, CommandInfo] = {
+        **FILESYSTEM,
+        **FILE_CONTENT,
+        **PROCESS,
+        **OBJECTS,
+        **VARIABLES,
+        **NETWORK,
+        **MODULES,
+        **FORMATTING,
+        **SYSTEM,
+        **SHELL,
+    }
 
     @classmethod
     def get(

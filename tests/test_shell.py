@@ -1,5 +1,6 @@
 import pytest
 
+from core.commands import Target
 from core.utils import TranslationError, ValidationError
 
 # ------------------------------------------------------------------
@@ -14,7 +15,10 @@ def test_translate_valid_command(shell):
 
     command = pipeline.commands[0]
 
-    assert command.info.powershell == "Get-Location"
+    assert (
+        command.info.command.get(Target.POWERSHELL)
+        == "Get-Location"
+    )
     assert command.args == []
     assert command.raw == "ubi"
 
@@ -26,7 +30,10 @@ def test_translate_with_argument(shell):
 
     command = pipeline.commands[0]
 
-    assert command.info.powershell == "Set-Location"
+    assert (
+        command.info.command.get(Target.POWERSHELL)
+        == "Set-Location"
+    )
     assert command.args == ["C:/Users"]
 
     assert pipeline.redirect is None
@@ -40,13 +47,15 @@ def test_translate_multiple_arguments(shell):
     assert command.args == ["pasta1", "pasta2"]
 
 
-
 def test_translate_is_case_insensitive(shell):
     pipeline = shell.translate("UBI")
 
     command = pipeline.commands[0]
 
-    assert command.info.powershell == "Get-Location"
+    assert (
+        command.info.command.get(Target.POWERSHELL)
+        == "Get-Location"
+    )
 
 
 def test_translate_ignores_surrounding_spaces(shell):
@@ -54,7 +63,10 @@ def test_translate_ignores_surrounding_spaces(shell):
 
     command = pipeline.commands[0]
 
-    assert command.info.powershell == "Get-Location"
+    assert (
+        command.info.command.get(Target.POWERSHELL)
+        == "Get-Location"
+    )
 
 
 def test_translate_pipeline(shell):
@@ -64,10 +76,18 @@ def test_translate_pipeline(shell):
 
     assert len(pipeline.commands) == 2
 
-    assert pipeline.commands[0].info.powershell == "Get-Content"
+    assert (
+        pipeline.commands[0]
+        .info.command.get(Target.POWERSHELL)
+        == "Get-Content"
+    )
     assert pipeline.commands[0].args == ["teste.txt"]
 
-    assert pipeline.commands[1].info.powershell == "Select-String"
+    assert (
+        pipeline.commands[1]
+        .info.command.get(Target.POWERSHELL)
+        == "Select-String"
+    )
     assert pipeline.commands[1].args == ["erro"]
 
     assert pipeline.redirect is None
@@ -165,9 +185,11 @@ def test_translate_empty(shell):
     with pytest.raises(TranslationError):
         shell.translate("")
 
+
 def test_translate_only_spaces(shell):
     with pytest.raises(TranslationError):
         shell.translate("     ")
+
 
 def test_translate_unknown_command(shell):
     with pytest.raises(TranslationError):

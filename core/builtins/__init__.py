@@ -4,4 +4,5 @@ from .variable_builtin import VariableBuiltin as VariableBuiltin
 __all__ = [
     "BuiltinExecutor",
     "VariableBuiltin",
+    "BuiltinName",
 ]

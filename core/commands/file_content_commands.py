@@ -1,5 +1,7 @@
 from ..utils import Validators
 from .command_info import CommandInfo
+from .command_target import CommandTarget
+from .target import Target
 
 # ==========================================================
 # Conteúdo de Arquivos
@@ -9,7 +11,11 @@ FILE_CONTENT: dict[str, CommandInfo] = {
 
     "lege": CommandInfo(
         name="lege",
-        powershell="Get-Content",
+        command=CommandTarget(
+            targets={
+                Target.POWERSHELL: "Get-Content",
+            },
+        ),
         description="Lê e exibe o conteúdo de um arquivo.",
         category="Conteúdo de arquivos",
         validator=Validators.one_path,
@@ -17,7 +23,11 @@ FILE_CONTENT: dict[str, CommandInfo] = {
 
     "quaere": CommandInfo(
         name="quaere",
-        powershell="Select-String",
+        command=CommandTarget(
+            targets={
+                Target.POWERSHELL: "Select-String",
+            },
+        ),
         description="Busca um texto/padrão dentro de arquivos (como grep).",
         category="Conteúdo de arquivos",
     ),

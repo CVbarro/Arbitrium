@@ -19,17 +19,20 @@ def test_builtin_pwd(context, builtin_executor):
         ParsedCommand(
             info=CommandRegistry.get("ubi"),
             args=[],
+            raw="ubi",
         ),
         context,
     )
 
     assert result.stdout == str(context.cwd)
 
+
 def test_builtin_cd(tmp_path, context, builtin_executor):
 
     command = ParsedCommand(
         info=CommandRegistry.get("loco"),
         args=[str(tmp_path)],
+        raw=f"loco {tmp_path}",
     )
 
     builtin_executor.execute(
@@ -52,6 +55,7 @@ def test_builtin_export(
     command = ParsedCommand(
         info=CommandRegistry.get("ponevar"),
         args=["ARB_TEST=123"],
+        raw="ponevar ARB_TEST=123",
     )
 
     builtin_executor.execute(
@@ -72,6 +76,7 @@ def test_builtin_unset(
     command = ParsedCommand(
         info=CommandRegistry.get("removevar"),
         args=["ARB_TEST"],
+        raw="removevar ARB_TEST",
     )
 
     builtin_executor.execute(
@@ -98,6 +103,7 @@ def test_builtin_history(
         ParsedCommand(
             info=CommandRegistry.get("historia"),
             args=[],
+            raw="historia",
         ),
         context,
     )
@@ -118,6 +124,7 @@ def test_builtin_exit(
     command = ParsedCommand(
         info=CommandRegistry.get("exi"),
         args=[],
+        raw="exi",
     )
 
     with pytest.raises(SystemExit):
@@ -125,6 +132,7 @@ def test_builtin_exit(
             command,
             context,
         )
+
 
 def test_builtin_clear(monkeypatch):
 
@@ -152,6 +160,7 @@ def test_builtin_clear(monkeypatch):
     command = ParsedCommand(
         info=CommandRegistry.get("purga"),
         args=[],
+        raw="purga",
     )
 
     result = executor.execute(
