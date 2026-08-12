@@ -1,33 +1,37 @@
-from collections import defaultdict
+from __future__ import annotations
+
 from difflib import get_close_matches
 
 from rich import box
 from rich.align import Align
 from rich.console import Console
 from rich.panel import Panel
-from rich.table import Table
 
 from core.commands import CommandInfo
+from core.help import HelpRenderer, HelpSystem
 
 from .prompt_session import PromptSession
 
 
 class UI:
 
-    VERSION = "0.8.0"
+    VERSION = "0.9.0"
 
     BANNER = r"""
-        █████╗ ██████╗ ██████╗ ██╗████████╗██████╗ ██╗██╗   ██╗███╗   ███╗
-       ██╔══██╗██╔══██╗██╔══██╗██║╚══██╔══╝██╔══██╗██║██║   ██║████╗ ████║
-       ███████║██████╔╝██████╔╝██║   ██║   ██████╔╝██║██║   ██║██╔████╔██║
-       ██╔══██║██╔══██╗██╔══██╗██║   ██║   ██╔══██╗██║██║   ██║██║╚██╔╝██║
-       ██║  ██║██║  ██║██████╔╝██║   ██║   ██║  ██║██║╚██████╔╝██║ ╚═╝ ██║
-       ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝ ╚═════╝ ╚═╝     ╚═╝
+    █████╗ ██████╗ ██████╗ ██╗████████╗██╗██╗   ██╗███╗   ███╗
+   ██╔══██╗██╔══██╗██╔══██╗██║╚══██╔═╝██║██║   ██║████╗ ████║
+   ███████║██████╔╝██████╔╝██║   ██║   ██║██║   ██║██╔████╔██║
+   ██╔══██║██╔══██╗██╔══██╗██║   ██║   ██║██║   ██║██║╚██╔╝██║
+   ██║  ██║██║  ██║██████╔╝██║   ██║   ██║██║   ██║██║ ╚═╝ ██║
+   ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚═╝   ╚═╝   ╚═╝ ╚═════╝ ╚═╝     ╚═╝
 """
 
     _console = Console()
 
     _prompt: PromptSession | None = None
+
+    _help_system = HelpSystem()
+    _help_renderer = HelpRenderer(_console)
 
     # ==========================================================
     # INPUT
@@ -45,6 +49,7 @@ class UI:
     def prompt(cls) -> str:
 
         if cls._prompt is None:
+
             raise RuntimeError(
                 "PromptSession não configurado."
             )
@@ -56,24 +61,52 @@ class UI:
     # ==========================================================
 
     @classmethod
-    def output(cls, message: str) -> None:
+    def output(
+        cls,
+        message: str,
+    ) -> None:
+
         cls._console.print(message)
 
     @classmethod
-    def info(cls, message: str) -> None:
-        cls._console.print(f"[cyan]ℹ {message}[/cyan]")
+    def info(
+        cls,
+        message: str,
+    ) -> None:
+
+        cls._console.print(
+            f"[cyan]ℹ {message}[/cyan]"
+        )
 
     @classmethod
-    def success(cls, message: str) -> None:
-        cls._console.print(f"[green]✔ {message}[/green]")
+    def success(
+        cls,
+        message: str,
+    ) -> None:
+
+        cls._console.print(
+            f"[green]✔ {message}[/green]"
+        )
 
     @classmethod
-    def warning(cls, message: str) -> None:
-        cls._console.print(f"[yellow]⚠ {message}[/yellow]")
+    def warning(
+        cls,
+        message: str,
+    ) -> None:
+
+        cls._console.print(
+            f"[yellow]⚠ {message}[/yellow]"
+        )
 
     @classmethod
-    def error(cls, message: str) -> None:
-        cls._console.print(f"[red]✖ {message}[/red]")
+    def error(
+        cls,
+        message: str,
+    ) -> None:
+
+        cls._console.print(
+            f"[red]✖ {message}[/red]"
+        )
 
     # ==========================================================
     # BRANDING
@@ -88,22 +121,29 @@ class UI:
 
                 Panel.fit(
 
-                    f"[bold #F5F5F5]{cls.BANNER}[/bold #F5F5F5]",
+                    f"[bold #F5F5F5]"
+                    f"{cls.BANNER}"
+                    f"[/bold #F5F5F5]",
 
-                    title="[bold #B08D57]ARBITRIUM[/bold #B08D57]",
+                    title=(
+                        "[bold #B08D57]"
+                        "ARBITRIUM"
+                        "[/bold #B08D57]"
+                    ),
 
-                    subtitle=f"[italic #8C8C8C]v{cls.VERSION}[/italic #8C8C8C]",
+                    subtitle=(
+                        f"[italic #8C8C8C]"
+                        f"v{cls.VERSION}"
+                        f"[/italic #8C8C8C]"
+                    ),
 
                     border_style="#4A4A4A",
 
                     box=box.DOUBLE,
 
                     padding=(0, 3),
-
                 )
-
             )
-
         )
 
     # ==========================================================
@@ -111,91 +151,129 @@ class UI:
     # ==========================================================
 
     @classmethod
-    def help(cls, commands: dict[str, CommandInfo]) -> None:
+    def help(
+        cls,
+        command: str | None = None,
+    ) -> None:
+        """
+        Exibe o sistema de ajuda.
 
-        categories: dict[str, list[tuple[str, CommandInfo]]] = defaultdict(list)
+        Sem argumento:
+            Mostra todos os comandos.
 
-        for command, info in commands.items():
-            categories[info.category].append((command, info))
+        Com comando:
+            Mostra os detalhes do comando informado.
+        """
 
-        cls._console.print()
+        if command is None:
 
-        for category in sorted(categories):
+            commands = cls._help_system.all()
 
-            table = Table(
-                title=f"[bold #B08D57]{category}[/bold #B08D57]",
-                border_style="#4A4A4A",
-                header_style="bold white",
-                box=box.ROUNDED,
+            cls._help_renderer.render_all(
+                commands,
             )
 
-            table.add_column(
-                "Comando",
-                style="#B08D57",
-                no_wrap=True,
-            )
+            return
 
-            table.add_column(
-                "Descrição",
-                style="white",
-            )
-
-            for command, info in sorted(categories[category]):
-                table.add_row(command, info.description)
-
-            cls._console.print(table)
-
-        table = Table(
-            title="[bold #B08D57]Sistema[/bold #B08D57]",
-            border_style="#4A4A4A",
-            header_style="bold white",
-            box=box.ROUNDED,
+        command_info = cls._help_system.get(
+            command,
         )
 
-        table.add_column(
-            "Comando",
-            style="#B08D57",
-            no_wrap=True,
+        cls._help_renderer.render(
+            command_info,
         )
 
-        table.add_column(
-            "Descrição",
-            style="white",
+    @classmethod
+    def help_search(
+        cls,
+        query: str,
+    ) -> None:
+        """
+        Procura comandos por nome ou descrição.
+        """
+
+        commands = cls._help_system.search(
+            query,
         )
 
-        table.add_row("ajuda", "Mostra esta ajuda")
-        table.add_row("sair", "Encerra o Arbitrium")
+        cls._help_renderer.render_search(
+            query,
+            commands,
+        )
 
-        cls._console.print(table)
+    @classmethod
+    def help_category(
+        cls,
+        category: str,
+    ) -> None:
+        """
+        Mostra os comandos de uma categoria.
+        """
+
+        commands = cls._help_system.category(
+            category,
+        )
+
+        cls._help_renderer.render_category(
+            category,
+            commands,
+        )
+
+    @classmethod
+    def help_categories(cls) -> None:
+        """
+        Mostra todas as categorias disponíveis.
+        """
+
+        categories = cls._help_system.categories()
+
+        cls._help_renderer.render_categories(
+            categories,
+        )
+
+    # ==========================================================
+    # COMMAND NOT FOUND
+    # ==========================================================
 
     @classmethod
     def command_not_found(
         cls,
         command: str,
-        commands: dict[str, CommandInfo],
+        commands: list[CommandInfo],
     ) -> None:
 
-        cls.error(f"Comando desconhecido: '{command}'")
+        cls.error(
+            f"Comando desconhecido: '{command}'"
+        )
+
+        names = [
+            info.name
+            for info in commands
+        ]
 
         suggestions = get_close_matches(
             command,
-            commands.keys(),
+            names,
             n=3,
             cutoff=0.6,
         )
 
-        if suggestions:
+        if not suggestions:
+            return
 
-            cls._console.print()
+        cls._console.print()
+
+        cls._console.print(
+            "[bold #B08D57]"
+            "Você quis dizer?"
+            "[/bold #B08D57]"
+        )
+
+        for suggestion in suggestions:
 
             cls._console.print(
-                "[bold #B08D57]Você quis dizer?[/bold #B08D57]"
+                f"  • [bold]{suggestion}[/bold]"
             )
-
-            for suggestion in suggestions:
-                cls._console.print(
-                    f"  • [bold]{suggestion}[/bold]"
-                )
 
     # ==========================================================
     # SESSION
@@ -203,6 +281,9 @@ class UI:
 
     @classmethod
     def exit(cls) -> None:
+
         cls._console.print(
-            "[yellow]Encerrando Arbitrium...[/yellow]"
+            "[yellow]"
+            "Encerrando Arbitrium..."
+            "[/yellow]"
         )

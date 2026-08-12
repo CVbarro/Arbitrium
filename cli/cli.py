@@ -2,11 +2,11 @@ from prompt_toolkit.patch_stdout import patch_stdout
 
 from core import (
     ArbitriumError,
-    CommandRegistry,
     Context,
     Session,
     TranslationError,
 )
+from core.commands import CommandRegistry
 from core.completion import (
     CommandProvider,
     CompletionEngine,
@@ -70,13 +70,104 @@ class CLI:
 
         UI.configure_prompt(prompt)
 
-    def _help(self) -> None:
-        UI.help(CommandRegistry.all())
+    # =========================================================
+    # HELP
+    # =========================================================
+
+    def _help(
+        self,
+        args: list[str],
+    ) -> None:
+
+        if not args:
+
+            UI.help()
+            return
+
+        action = args[0].lower()
+
+        # -----------------------------------------------------
+        # ajuda <comando>
+        # -----------------------------------------------------
+
+        if action not in {
+            "busca",
+            "search",
+            "categoria",
+            "category",
+            "categorias",
+            "categories",
+        }:
+
+            UI.help(action)
+            return
+
+        # -----------------------------------------------------
+        # ajuda busca <termo>
+        # -----------------------------------------------------
+
+        if action in {
+            "busca",
+            "search",
+        }:
+
+            if len(args) < 2:
+
+                UI.warning(
+                    "Uso: ajuda busca <termo>"
+                )
+
+                return
+
+            query = " ".join(args[1:])
+
+            UI.help_search(query)
+
+            return
+
+        # -----------------------------------------------------
+        # ajuda categoria <nome>
+        # -----------------------------------------------------
+
+        if action in {
+            "categoria",
+            "category",
+        }:
+
+            if len(args) < 2:
+
+                UI.warning(
+                    "Uso: ajuda categoria <nome>"
+                )
+
+                return
+
+            category = " ".join(args[1:])
+
+            UI.help_category(category)
+
+            return
+
+        # -----------------------------------------------------
+        # ajuda categorias
+        # -----------------------------------------------------
+
+        if action in {
+            "categorias",
+            "categories",
+        }:
+
+            UI.help_categories()
+
+    # =========================================================
+    # MENU
+    # =========================================================
 
     def menu(self) -> None:
 
         UI.info(
-            "Modo interativo. Digite 'ajuda' para ver os comandos."
+            "Modo interativo. "
+            "Digite 'ajuda' para ver os comandos."
         )
 
         while True:
@@ -84,87 +175,130 @@ class CLI:
             try:
 
                 with patch_stdout():
+
                     entry = UI.prompt().strip()
 
             except (EOFError, KeyboardInterrupt):
 
-                self.session.save(self.context)
+                self.session.save(
+                    self.context,
+                )
+
                 UI.exit()
                 break
 
             if not entry:
                 continue
 
-            match entry.lower():
+            # =================================================
+            # HELP
+            # =================================================
 
-                case "ajuda" | "help":
-                    self._help()
+            parts = entry.split()
 
-                case "sair" | "exit" | "quit":
+            if parts[0].lower() in {
+                "ajuda",
+                "help",
+            }:
 
-                    self.session.save(self.context)
-                    UI.exit()
-                    break
+                try:
 
-                case _:
+                    self._help(
+                        parts[1:],
+                    )
 
-                    try:
+                except ArbitriumError as error:
 
-                        parsed = self.shell.translate(
-                            entry,
-                        )
+                    UI.error(
+                        str(error),
+                    )
 
-                        result = self.executor.execute(
-                            parsed,
-                            self.context,
-                        )
+                continue
 
-                        self.history.record(
-                            entry,
-                        )
+            # =================================================
+            # EXIT
+            # =================================================
 
-                        self.context.last_exit_code = (
-                            result.returncode
-                        )
+            if parts[0].lower() in {
+                "sair",
+                "exit",
+                "quit",
+            }:
 
-                        self.session.save(
-                            self.context,
-                        )
+                self.session.save(
+                    self.context,
+                )
 
-                        if result.stdout:
-                            UI.output(result.stdout)
+                UI.exit()
+                break
 
-                        if result.stderr:
-                            UI.error(result.stderr)
+            # =================================================
+            # COMMAND EXECUTION
+            # =================================================
 
-                    except TranslationError:
+            try:
 
-                        command = entry.split(
-                            maxsplit=1,
-                        )[0]
+                parsed = self.shell.translate(
+                    entry,
+                )
 
-                        UI.command_not_found(
-                            command,
-                            CommandRegistry.all(),
-                        )
+                result = self.executor.execute(
+                    parsed,
+                    self.context,
+                )
 
-                    except SystemExit:
+                self.history.record(
+                    entry,
+                )
 
-                        self.session.save(
-                            self.context,
-                        )
+                self.context.last_exit_code = (
+                    result.returncode
+                )
 
-                        UI.exit()
-                        break
+                self.session.save(
+                    self.context,
+                )
 
-                    except ArbitriumError as error:
+                if result.stdout:
 
-                        UI.error(
-                            str(error),
-                        )
+                    UI.output(
+                        result.stdout,
+                    )
 
-                    except Exception as error:
+                if result.stderr:
 
-                        UI.error(
-                            f"Erro interno: {error}"
-                        )
+                    UI.error(
+                        result.stderr,
+                    )
+
+            except TranslationError:
+
+                command = entry.split(
+                    maxsplit=1,
+                )[0]
+
+                UI.command_not_found(
+                    command,
+                    CommandRegistry.all(),
+                )
+
+            except SystemExit:
+
+                self.session.save(
+                    self.context,
+                )
+
+                UI.exit()
+                break
+
+            except ArbitriumError as error:
+
+                UI.error(
+                    str(error),
+                )
+
+            except Exception as error:
+
+                UI.error(
+                    f"Erro interno: {error}",
+                )
