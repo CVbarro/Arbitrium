@@ -9,6 +9,7 @@ from .commands import (
     Target,
 )
 from .execution_result import ExecutionResult
+from .expansion import ExpansionEngine
 from .runtime import RuntimeFactory
 from .session import Context
 from .utils import ExecutionError
@@ -20,12 +21,26 @@ class Executor:
 
         self._builtin = BuiltinExecutor()
         self._runtime = RuntimeFactory()
+        self._expansion = ExpansionEngine()
 
     def execute(
         self,
         pipeline: ParsedPipeline,
         context: Context,
     ) -> ExecutionResult:
+
+        # =====================================================
+        # EXPANSION
+        # =====================================================
+
+        pipeline = self._expansion.expand_pipeline(
+            pipeline,
+            context,
+        )
+
+        # =====================================================
+        # BUILTIN
+        # =====================================================
 
         if len(pipeline.commands) == 1:
 
@@ -42,6 +57,10 @@ class Executor:
 
                 return result
 
+        # =====================================================
+        # RUNTIME
+        # =====================================================
+
         runtime = self._runtime.get(
             context.target,
         )
@@ -54,6 +73,10 @@ class Executor:
         cmd = runtime.build_command(
             pipeline_command,
         )
+
+        # =====================================================
+        # EXECUTION
+        # =====================================================
 
         try:
 
@@ -73,6 +96,10 @@ class Executor:
             raise ExecutionError(
                 str(error),
             ) from error
+
+        # =====================================================
+        # RESULT
+        # =====================================================
 
         context.last_exit_code = (
             process.returncode
@@ -124,7 +151,8 @@ class Executor:
         if command.info.command is None:
 
             raise ExecutionError(
-                f"O comando '{command.info.name}' não possui implementação."
+                f"O comando '{command.info.name}' "
+                f"não possui implementação."
             )
 
         executable = command.info.command.get(
