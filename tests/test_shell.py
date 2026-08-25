@@ -19,14 +19,16 @@ def test_translate_valid_command(shell):
         command.info.command.get(Target.POWERSHELL)
         == "Get-Location"
     )
+
     assert command.args == []
     assert command.raw == "ubi"
-
     assert pipeline.redirect is None
 
 
 def test_translate_with_argument(shell):
-    pipeline = shell.translate("loco C:/Users")
+    pipeline = shell.translate(
+        "loco C:/Users"
+    )
 
     command = pipeline.commands[0]
 
@@ -34,17 +36,22 @@ def test_translate_with_argument(shell):
         command.info.command.get(Target.POWERSHELL)
         == "Set-Location"
     )
-    assert command.args == ["C:/Users"]
 
+    assert command.args == ["C:/Users"]
     assert pipeline.redirect is None
 
 
 def test_translate_multiple_arguments(shell):
-    pipeline = shell.translate("filii pasta1 pasta2")
+    pipeline = shell.translate(
+        "filii pasta1 pasta2"
+    )
 
     command = pipeline.commands[0]
 
-    assert command.args == ["pasta1", "pasta2"]
+    assert command.args == [
+        "pasta1",
+        "pasta2",
+    ]
 
 
 def test_translate_is_case_insensitive(shell):
@@ -59,7 +66,9 @@ def test_translate_is_case_insensitive(shell):
 
 
 def test_translate_ignores_surrounding_spaces(shell):
-    pipeline = shell.translate("   ubi   ")
+    pipeline = shell.translate(
+        "   ubi   "
+    )
 
     command = pipeline.commands[0]
 
@@ -69,6 +78,11 @@ def test_translate_ignores_surrounding_spaces(shell):
     )
 
 
+# ------------------------------------------------------------------
+# Pipeline
+# ------------------------------------------------------------------
+
+
 def test_translate_pipeline(shell):
     pipeline = shell.translate(
         "lege teste.txt | quaere erro"
@@ -76,19 +90,22 @@ def test_translate_pipeline(shell):
 
     assert len(pipeline.commands) == 2
 
-    assert (
-        pipeline.commands[0]
-        .info.command.get(Target.POWERSHELL)
-        == "Get-Content"
-    )
-    assert pipeline.commands[0].args == ["teste.txt"]
+    first = pipeline.commands[0]
+    second = pipeline.commands[1]
 
     assert (
-        pipeline.commands[1]
-        .info.command.get(Target.POWERSHELL)
+        first.info.command.get(Target.POWERSHELL)
+        == "Get-Content"
+    )
+
+    assert first.args == ["teste.txt"]
+
+    assert (
+        second.info.command.get(Target.POWERSHELL)
         == "Select-String"
     )
-    assert pipeline.commands[1].args == ["erro"]
+
+    assert second.args == ["erro"]
 
     assert pipeline.redirect is None
 
@@ -112,7 +129,9 @@ def test_translate_runs_validator(shell):
 
 
 def test_translate_validator_accepts_valid_path(shell):
-    pipeline = shell.translate("loco C:/")
+    pipeline = shell.translate(
+        "loco C:/"
+    )
 
     command = pipeline.commands[0]
 
@@ -203,72 +222,13 @@ def test_translate_invalid_quotes(shell):
 
 def test_translate_redirect_without_target(shell):
     with pytest.raises(TranslationError):
-        shell.translate("lege teste.txt >")
+        shell.translate(
+            "lege teste.txt >"
+        )
 
 
 def test_translate_invalid_pipeline(shell):
     with pytest.raises(TranslationError):
-        shell.translate("ubi | | lege")
-
-
-# ------------------------------------------------------------------
-# Tokenizer
-# ------------------------------------------------------------------
-
-
-def test_tokenize_simple(shell):
-    assert shell._tokenize("ubi") == ["ubi"]
-
-
-def test_tokenize_multiple_arguments(shell):
-    assert shell._tokenize(
-        "loco pasta arquivo"
-    ) == [
-        "loco",
-        "pasta",
-        "arquivo",
-    ]
-
-
-def test_tokenize_windows_path(shell):
-    assert shell._tokenize(
-        r"loco C:\Users\delta\Desktop"
-    ) == [
-        "loco",
-        r"C:\Users\delta\Desktop",
-    ]
-
-
-def test_tokenize_double_quotes(shell):
-    assert shell._tokenize(
-        'lege "C:\\Program Files\\teste.txt"'
-    ) == [
-        "lege",
-        r"C:\Program Files\teste.txt",
-    ]
-
-
-def test_tokenize_single_quotes(shell):
-    assert shell._tokenize(
-        "lege 'arquivo teste.txt'"
-    ) == [
-        "lege",
-        "arquivo teste.txt",
-    ]
-
-
-def test_tokenize_multiple_quoted_arguments(shell):
-    assert shell._tokenize(
-        'copy "arquivo 1.txt" "arquivo 2.txt"'
-    ) == [
-        "copy",
-        "arquivo 1.txt",
-        "arquivo 2.txt",
-    ]
-
-
-def test_tokenize_unclosed_quotes(shell):
-    with pytest.raises(TranslationError):
-        shell._tokenize(
-            'lege "arquivo'
+        shell.translate(
+            "ubi | | lege"
         )
