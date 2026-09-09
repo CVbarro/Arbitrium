@@ -3,45 +3,75 @@ from __future__ import annotations
 
 class AliasRegistry:
     """
-    Registro global de aliases.
+    Registro global de aliases do Arbitrium.
+
+    Mantém o mapeamento entre comandos externos
+    conhecidos pelo usuário e os comandos internos
+    do Arbitrium.
     """
 
-    _ALIASES = {
-    # Navegação
-    "ls": "filii",
-    "dir": "filii",
-    "cd": "loco",
-    "pwd": "ubi",
+    _ALIASES: dict[str, str] = {
 
-    # Arquivos
-    "cp": "copia",
-    "mv": "move",
-    "rm": "tolle",
-    "touch": "novum",
-    "test": "proba",
+        # ======================================================
+        # Navegação
+        # ======================================================
 
-    # Conteúdo
-    "cat": "lege",
-    "grep": "quaere",
+        "ls": "filii",
+        "dir": "filii",
+        "cd": "loco",
+        "pwd": "ubi",
 
-    # Processos
-    "ps": "operae",
-    "kill": "siste",
+        # ======================================================
+        # Arquivos
+        # ======================================================
 
-    # Serviços
-    "services": "servitia",
+        "cp": "copia",
+        "mv": "move",
+        "rm": "tolle",
+        "touch": "novum",
+        "test": "proba",
 
-    # Rede
-    "ping": "nexus",
-    "curl": "voca",
+        # ======================================================
+        # Conteúdo
+        # ======================================================
 
-    # Shell
-    "clear": "purga",
-    "history": "historia",
-    "help": "auxilium",
-    "commands": "mandatum",
-    "exit": "exi",
-}
+        "cat": "lege",
+        "grep": "quaere",
+
+        # ======================================================
+        # Processos
+        # ======================================================
+
+        "ps": "operae",
+        "kill": "siste",
+
+        # ======================================================
+        # Serviços
+        # ======================================================
+
+        "services": "servitia",
+
+        # ======================================================
+        # Rede
+        # ======================================================
+
+        "ping": "nexus",
+        "curl": "voca",
+
+        # ======================================================
+        # Shell
+        # ======================================================
+
+        "clear": "purga",
+        "history": "historia",
+        "help": "auxilium",
+        "commands": "mandatum",
+        "exit": "exi",
+    }
+
+    # ==========================================================
+    # GET
+    # ==========================================================
 
     @classmethod
     def get(
@@ -49,7 +79,13 @@ class AliasRegistry:
         alias: str,
     ) -> str | None:
 
-        return cls._ALIASES.get(alias.lower())
+        return cls._ALIASES.get(
+            alias.lower(),
+        )
+
+    # ==========================================================
+    # EXISTS
+    # ==========================================================
 
     @classmethod
     def exists(
@@ -59,9 +95,15 @@ class AliasRegistry:
 
         return alias.lower() in cls._ALIASES
 
+    # ==========================================================
+    # ALL
+    # ==========================================================
+
     @classmethod
     def all(
         cls,
     ) -> dict[str, str]:
 
-        return dict(cls._ALIASES)
+        return dict(
+            cls._ALIASES,
+        )

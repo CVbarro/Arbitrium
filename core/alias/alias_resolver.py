@@ -1,37 +1,44 @@
 from __future__ import annotations
 
+from core.parsing import Token, TokenType
+
 from .alias_registry import AliasRegistry
 
 
 class AliasResolver:
     """
-    Resolve aliases antes do parser.
+    Resolve aliases sobre os tokens produzidos pelo Lexer.
 
-    Apenas o primeiro token da linha pode ser um alias.
+    Apenas o primeiro token WORD da entrada pode ser um alias.
     """
 
-    @staticmethod
+    @classmethod
     def resolve(
-        raw_input: str,
-    ) -> str:
+        cls,
+        tokens: list[Token],
+    ) -> list[Token]:
 
-        raw_input = raw_input.strip()
+        if not tokens:
+            return tokens
 
-        if not raw_input:
-            return raw_input
+        first = tokens[0]
 
-        parts = raw_input.split(
-            maxsplit=1,
+        if first.type is not TokenType.WORD:
+            return tokens
+
+        command = AliasRegistry.get(
+            first.value,
         )
 
-        alias = parts[0]
-
-        command = AliasRegistry.get(alias)
-
         if command is None:
-            return raw_input
+            return tokens
 
-        if len(parts) == 1:
-            return command
+        resolved = Token(
+            type=TokenType.WORD,
+            value=command,
+        )
 
-        return f"{command} {parts[1]}"
+        return [
+            resolved,
+            *tokens[1:],
+        ]
